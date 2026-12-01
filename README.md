@@ -30,7 +30,7 @@ El alcance busca migrar el sistema local hacia una plataforma *cloud* manteniend
 | **FR-11-old** / Totales (legacy) | Muestra en dashboard los montos totales y directos; del mes anterior, semana anterior y semana actual. | ✅ | ❌ |
 | **FR-11** / Totales (new) | Muestra en dashboard los montos totales del mes anterior y mes actual. | ❌ | ✅ |
 | **FR-12** / Acceso web autenticado | Permitir acceder al sistema de forma autenticada a través de internet. | ❌ | ✅ |
-| **FR-13** / Botón día libre | Marcar día libre evita actividades no hechas para ese día. | ❌ | ✅ |
+| **FR-13** / Botón día libre | Marcar día libre evita actividades no hechas ese día. | ❌ | ✅ |
 | **FR-14** / Botón más | Muestra botón día libres, actividades puntuales y adicionales. | ❌ | ✅ |
 | **FR-15** / Configuración mínimos | Configura el número mínimo de actividades adicionales o puntual que debe realizar un usuario en un día, excepto si es día libre. | ❌ | ✅ |
 
