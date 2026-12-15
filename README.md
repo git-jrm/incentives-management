@@ -18,7 +18,7 @@ El alcance busca migrar el sistema local hacia una plataforma *cloud* manteniend
 | **FR-01** / Planificación semanal | Permite ingresar **actividades recurrentes** indicando días de la semana, bloques de horario y valores. | ✅ | ✅ |
 | **FR-02** / Planificación adicional | Permite ingresar **actividades adicionales** y su valor. | ✅ | ✅ |
 | **FR-03** / Planificación anual | Permite ingresar **actividades recurrentes** indicando meses, días del mes y valores. | ❌ | ✅ |
-| **FR-04** / Planificación puntual | Permite ingresar **actividades puntuales** (kanban), indicando fecha de inicio, si es persistente y su valor. | ❌ | ✅ |
+| **FR-04** / Planificación puntual | Permite ingresar **actividades puntuales** (kanban), indicando fecha de inicio y su valor. | ❌ | ✅ |
 | **FR-05-old** / Semana actual (legacy) | Tabla en dashboard con actividades de cada `día` de la semana actual, desde el inicio hasta el día actual. | ✅ | ❌ |
 | **FR-05** / Semana actual (new) | Muestra en dashboard con actividades de cada `día` de la semana actual completa, de inicio a fin. | ❌ | ✅ |
 | **FR-06-old** / Componente `día` (old) | Pasado: actividades `hechas`; actual: actividades `planificadas` (no hechas), `botón más` y `hechas`; ó futuro: nada. | ✅ | ❌ |
