@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>12 lluvias del año</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #101828;
+      font-family: system-ui, sans-serif
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none
+    }
+
+    main {
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 220px));
+      grid-template-rows: repeat(6, minmax(0, 56px));
+      gap: 8px;
+      place-content: center;
+      justify-content: center;
+      padding: 12px
+    }
+
+    button {
+      border: 1px solid #475467;
+      border-radius: 12px;
+      background: #1d2939;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer
+    }
+
+    button:hover,
+    button:focus-visible {
+      background: #344054
+    }
+  </style>
+</head>
+
+<body>
+  <main></main>
+  <canvas></canvas>
+  <script>
+    "use strict";
+    const cv = document.querySelector("canvas"), ctx = cv.getContext("2d");
+    let W, H, parts = [], running = false, last = 0;
+
+    function resize() {
+      const d = window.devicePixelRatio || 1;
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = W * d; cv.height = H * d;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const ell = (rx, ry) => { ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); };
+
+    // Cada forma se dibuja centrada en (0,0) con tamaño s
+    const shapes = {
+      paper(s) { ctx.fillRect(-s / 2, -s / 4, s, s / 2); },
+      petal(s) { ell(s * .7, s * .4); ctx.fill(); },
+      leaf(s) {
+        ctx.beginPath(); ctx.moveTo(-s, 0);
+        ctx.quadraticCurveTo(0, -s, s, 0); ctx.quadraticCurveTo(0, s, -s, 0);
+        ctx.fill();
+      },
+      emoji(s, p) {
+        ctx.font = (s * 2) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(p.char, 0, 0);
+      }
+    };
+
+    // n: cantidad, size: tamaño, vy: velocidad, sway: vaivén, spin: giro, up: sube
+    // Movimiento exacto de "Hojas de otoño"
+    const leafMotion = { n: 35, size: [9, 17], vy: [45, 80], sway: 100, spin: 2 };
+    const emoji = char => ({ ...leafMotion, shape: "emoji", chars: [char], colors: ["#fff"] });
+
+    const rains = [
+      ["Enero 🍉 Sandías", emoji("🍉")],
+      ["Febrero 🍦 Helados", emoji("🍦")],
+      ["Marzo 🍂 Hojas de otoño", { ...leafMotion, shape: "leaf", colors: ["#d97706", "#b45309", "#dc2626", "#ca8a04"] }],
+      ["Abril 📚 Libros", emoji("📚")],
+      ["Mayo 🌹 Rosas", emoji("🌹")],
+      ["Junio ☂️ Paraguas", emoji("☂️")],
+      ["Julio ☕ Cafés", emoji("☕")],
+      ["Agosto 🐱 Gatos", emoji("🐱")],
+      ["Septiembre 🌼 Flores", emoji("🌼")],
+      ["Octubre 🌸 Pétalos de cerezo", { shape: "petal", n: 80, size: [7, 12], vy: [40, 70], sway: 80, spin: 1.5, colors: ["#ffd1dc", "#ffb7c5", "#f9a8d4"] }],
+      ["Noviembre 🍓 Frutillas", emoji("🍓")],
+      ["Diciembre 🎊 Papel de colores", { shape: "paper", n: 140, size: [8, 14], vy: [60, 120], sway: 30, spin: 4, colors: ["#f04438", "#fdb022", "#12b76a", "#2e90fa", "#ee46bc"] }]
+    ];
+
+    function launch(c) {
+      parts = []; // cada botón reemplaza la lluvia anterior
+      for (let i = 0; i < c.n; i++) {
+        const s = rnd(...c.size);
+        parts.push({
+          c, s,
+          x: rnd(0, W),
+          y: c.up ? H + rnd(20, H * .8) : -rnd(20, H * .8),
+          vy: rnd(...c.vy) * (H / 600 + .4),
+          phase: rnd(0, 7),
+          angle: c.spin ? rnd(0, 7) : 0,
+          spin: rnd(-c.spin, c.spin),
+          color: pick(c.colors),
+          char: c.chars ? pick(c.chars) : ""
+        });
+      }
+      if (!running) {
+        running = true;
+        last = performance.now();
+        requestAnimationFrame(frame);
+      }
+    }
+
+    function frame(now) {
+      const dt = Math.min(Math.max((now - last) / 1000, 0), .05);
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      parts = parts.filter(p => {
+        p.y += (p.c.up ? -p.vy : p.vy) * dt;
+        p.phase += dt * 2;
+        p.angle += p.spin * dt;
+        ctx.save();
+        ctx.translate(p.x + Math.sin(p.phase) * p.c.sway, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = ctx.strokeStyle = p.color;
+        if (p.c.blink) ctx.globalAlpha = .25 + .75 * Math.abs(Math.sin(p.phase * 2));
+        shapes[p.c.shape](p.s, p);
+        ctx.restore();
+        return p.c.up ? p.y > -50 : p.y < H + 50;
+      });
+      if (parts.length) requestAnimationFrame(frame);
+      else running = false;
+    }
+
+    const main = document.querySelector("main");
+    rains.forEach(([name, config]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = name;
+      b.addEventListener("click", () => launch(config));
+      main.appendChild(b);
+    });
+  </script>
+</body>
+
+</html>

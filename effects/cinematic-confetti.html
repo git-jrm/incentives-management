@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cinematic Confetti</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .trigger-btn {
+      position: relative;
+      padding: 18px 42px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px -5px rgba(236, 72, 153, 0.5);
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .trigger-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 20px 40px -8px rgba(236, 72, 153, 0.7);
+    }
+
+    .trigger-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+  <button class="trigger-btn" id="btn-celebrate">GOAL</button>
+
+  <script>
+    // ========================================================
+    // VARIABLES GLOBALES DE CONFIGURACIÓN
+    // ========================================================
+    const CONFIG = {
+      DURATION: 3000,            // Duración total exacta en milisegundos
+      PARTICLE_COUNT: 50,       // Cantidad total de partículas
+      FADE_START: 0.72,          // Inicio del desvanecimiento (0.72 = 72% del tiempo)
+
+      // Control de límites y altura
+      TOP_MARGIN: 24,            // Margen de seguridad superior en píxeles (nunca toca el techo)
+      SPREAD_ANGLE: 1.45,        // Apertura del abanico de disparo (radianes)
+      MIN_POWER: 0.35,           // Potencia mínima relativa al techo (0.1 a 1.0)
+      MAX_POWER: 0.98,           // Potencia máxima relativa al techo (1.0 = llega justo al margen)
+
+      // Física del aire y gravedad
+      GRAVITY: 0.38,             // Aceleración hacia abajo
+      AIR_RESISTANCE: 0.962,     // Fricción del aire (frena el disparo inicial)
+      TERMINAL_VELOCITY: 5.5,    // Velocidad máxima de caída (evita que caigan como piedras)
+      SWAY_FORCE: 1.8,           // Intensidad del planeo horizontal
+
+      // Apariencia y formas
+      METALLIC_RATIO: 0.35,      // Proporción de piezas con destello metálico
+      SHAPES: ['rect', 'ribbon', 'circle', 'star'],
+      COLORS: [
+        '#ff2a6d', '#05d9e8', '#ffbe0b', '#fb5607',
+        '#8338ec', '#3a86ff', '#06d6a0', '#ffffff'
+      ]
+    };
+    // ========================================================
+
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    const button = document.getElementById('btn-celebrate');
+
+    let particles = [];
+    let shockwaves = [];
+    let animationId = null;
+    let startTime = null;
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Shockwave {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 5;
+        this.maxRadius = 110;
+        this.alpha = 0.6;
+      }
+
+      update() {
+        this.radius += (this.maxRadius - this.radius) * 0.14;
+        this.alpha *= 0.88;
+      }
+
+      draw() {
+        if (this.alpha < 0.01) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${this.alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    class ConfettiParticle {
+      constructor(x, y, maxCeilingSpeed) {
+        this.x = x;
+        this.y = y;
+
+        this.shape = CONFIG.SHAPES[Math.floor(Math.random() * CONFIG.SHAPES.length)];
+        this.color = CONFIG.COLORS[Math.floor(Math.random() * CONFIG.COLORS.length)];
+        this.isMetallic = Math.random() < CONFIG.METALLIC_RATIO;
+
+        if (this.shape === 'ribbon') {
+          this.w = Math.random() * 5 + 4;
+          this.h = Math.random() * 14 + 12;
+          this.drag = CONFIG.AIR_RESISTANCE - 0.008;
+        } else if (this.shape === 'star') {
+          this.w = Math.random() * 7 + 6;
+          this.h = this.w;
+          this.drag = CONFIG.AIR_RESISTANCE;
+        } else {
+          this.w = Math.random() * 9 + 6;
+          this.h = Math.random() * 5 + 4;
+          this.drag = CONFIG.AIR_RESISTANCE;
+        }
+
+        const spread = (Math.random() - 0.5) * CONFIG.SPREAD_ANGLE;
+        const angle = -Math.PI / 2 + spread;
+
+        const powerFactor = CONFIG.MIN_POWER + Math.pow(Math.random(), 0.85) * (CONFIG.MAX_POWER - CONFIG.MIN_POWER);
+        const speed = maxCeilingSpeed * powerFactor;
+
+        this.vx = Math.cos(angle) * speed * (0.85 + Math.random() * 0.4);
+        this.vy = Math.sin(angle) * speed;
+
+        this.wobble = Math.random() * Math.PI * 2;
+        this.wobbleSpeed = Math.random() * 0.08 + 0.04;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = (Math.random() - 0.5) * 14;
+        this.tilt = Math.random() * Math.PI;
+        this.tiltSpeed = Math.random() * 0.16 + 0.06;
+      }
+
+      update() {
+        this.vx *= this.drag;
+        this.vy *= this.drag;
+
+        if (this.vy < CONFIG.TERMINAL_VELOCITY) {
+          this.vy += CONFIG.GRAVITY;
+        }
+
+        this.wobble += this.wobbleSpeed;
+        this.x += this.vx + Math.sin(this.wobble) * CONFIG.SWAY_FORCE;
+        this.y += this.vy;
+
+        if (this.y < CONFIG.TOP_MARGIN) {
+          this.y = CONFIG.TOP_MARGIN;
+          this.vy *= -0.15;
+        }
+
+        this.rotation += this.rotationSpeed;
+        this.tilt += this.tiltSpeed;
+      }
+
+      draw(globalAlpha) {
+        ctx.save();
+        ctx.globalAlpha = globalAlpha;
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+
+        const scaleY = Math.cos(this.tilt);
+        ctx.scale(1, scaleY);
+
+        const isGlinting = this.isMetallic && Math.abs(scaleY) > 0.85 && Math.sin(this.tilt * 2) > 0.5;
+        if (isGlinting) {
+          ctx.fillStyle = '#ffffff';
+        } else {
+          ctx.fillStyle = scaleY >= 0 ? this.color : this.shadeColor(this.color, -30);
+        }
+
+        switch (this.shape) {
+          case 'circle':
+            ctx.beginPath();
+            ctx.arc(0, 0, this.w / 2, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+
+          case 'star':
+            this.drawStar(0, 0, 4, this.w * 0.65, this.w * 0.25);
+            break;
+
+          case 'ribbon':
+          case 'rect':
+          default:
+            ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+            break;
+        }
+
+        ctx.restore();
+      }
+
+      drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = (Math.PI / 2) * 3;
+        let step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius);
+          rot += step;
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+        const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+        return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
+      }
+    }
+
+    function calculateMaxCeilingSpeed(originY) {
+      const availableHeight = Math.max(40, originY - CONFIG.TOP_MARGIN);
+      let simulatedY = 0;
+      let simulatedVy = 0;
+      while (simulatedY < availableHeight) {
+        simulatedVy = (simulatedVy + CONFIG.GRAVITY) / CONFIG.AIR_RESISTANCE;
+        simulatedY += simulatedVy;
+      }
+      return simulatedVy;
+    }
+
+    function launchConfetti(originX, originY) {
+      if (animationId) cancelAnimationFrame(animationId);
+
+      particles = [];
+      shockwaves = [new Shockwave(originX, originY)];
+      startTime = performance.now();
+
+      const maxCeilingSpeed = calculateMaxCeilingSpeed(originY);
+
+      for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
+        particles.push(new ConfettiParticle(originX, originY, maxCeilingSpeed));
+      }
+
+      animate(startTime);
+    }
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = elapsed / CONFIG.DURATION;
+
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      if (progress < 1) {
+        const alpha = progress > CONFIG.FADE_START
+          ? 1 - ((progress - CONFIG.FADE_START) / (1 - CONFIG.FADE_START))
+          : 1;
+
+        for (let i = 0; i < shockwaves.length; i++) {
+          shockwaves[i].update();
+          shockwaves[i].draw();
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].update();
+          particles[i].draw(alpha);
+        }
+
+        animationId = requestAnimationFrame(animate);
+      } else {
+        particles = [];
+        shockwaves = [];
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        animationId = null;
+      }
+    }
+
+    button.addEventListener('click', () => {
+      const rect = button.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      launchConfetti(centerX, centerY);
+    });
+  </script>
+</body>
+
+</html>

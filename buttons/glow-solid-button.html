@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Botón Rainbow Full Fill Interactivo</title>
+    <style>
+        @property --angle {
+            syntax: "<angle>";
+            initial-value: 0deg;
+            inherits: true;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background-color: #0f1117;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .rainbow-btn {
+            --radius: 14px;
+            position: relative;
+            padding: 16px 36px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #0f1117;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            z-index: 1;
+            transition: transform 0.15s ease, filter 0.2s ease;
+        }
+
+        /* Relleno interior completo y resplandor exterior */
+        .rainbow-btn::before,
+        .rainbow-btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius);
+            background: conic-gradient(from var(--angle),
+                    #ff004c,
+                    #ff8a00,
+                    #ffe600,
+                    #00e676,
+                    #00b0ff,
+                    #7c4dff,
+                    #ff004c);
+            z-index: -1;
+        }
+
+        /* Resplandor difuminado intenso */
+        .rainbow-btn::after {
+            inset: -4px;
+            filter: blur(18px);
+            opacity: 0.85;
+        }
+
+        /* Brillo sutil superior para darle relieve y que resalte más */
+        .rainbow-btn-shine {
+            position: absolute;
+            inset: 1px;
+            border-radius: calc(var(--radius) - 1px);
+            background: linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.35) 0%,
+                    rgba(255, 255, 255, 0) 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .rainbow-btn span {
+            position: relative;
+            z-index: 2;
+        }
+
+        .rainbow-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .rainbow-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+
+<body>
+
+    <button class="rainbow-btn" id="rainbowBtn" type="button">
+        <div class="rainbow-btn-shine"></div>
+        <span>Comenzar ahora</span>
+    </button>
+
+    <script>
+        const btn = document.getElementById("rainbowBtn");
+
+        let angle = 0;
+        const baseSpeed = 2;
+        let currentSpeed = baseSpeed;
+        let boostVelocity = 0;
+        let isHovering = false;
+        let lastX = null;
+        let lastY = null;
+
+        btn.addEventListener("mouseenter", (e) => {
+            isHovering = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            boostVelocity += 8;
+        });
+
+        btn.addEventListener("mousemove", (e) => {
+            if (!isHovering || lastX === null) return;
+
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            const distance = Math.hypot(dx, dy);
+
+            boostVelocity = Math.min(boostVelocity + distance * 0.45, 28);
+
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
+
+        btn.addEventListener("mouseleave", () => {
+            isHovering = false;
+            lastX = null;
+            lastY = null;
+        });
+
+        function animate() {
+            boostVelocity *= 0.93;
+            if (boostVelocity < 0.05) boostVelocity = 0;
+
+            const targetBase = isHovering ? baseSpeed * 2 : baseSpeed;
+            currentSpeed += (targetBase - currentSpeed) * 0.1;
+
+            angle = (angle + currentSpeed + boostVelocity) % 360;
+            btn.style.setProperty("--angle", `${angle}deg`);
+
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+    </script>
+</body>
+
+</html>

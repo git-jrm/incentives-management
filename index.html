@@ -1,0 +1,3081 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Incentives Management</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8faff;
+      --ink: #172033;
+      --muted: #6c778b;
+      --muted-2: #929bad;
+      --line: #e7ebf2;
+      --line-strong: #dce2ec;
+      --brand: #5267d8;
+      --brand-dark: #394ebf;
+      --brand-soft: #eef0ff;
+      --green: #23976f;
+      --green-soft: #e8f7f0;
+      --amber: #c18426;
+      --amber-soft: #fff6e5;
+      --red: #cf5c67;
+      --red-soft: #fff0f1;
+      --shadow: 0 18px 52px rgba(25, 39, 75, .12);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    @property --angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: true;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased
+    }
+
+    button {
+      font: inherit
+    }
+
+    html.no-lucide [data-lucide] {
+      display: inline-grid;
+      place-items: center;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1
+    }
+
+    html.no-lucide [data-lucide="layers"]::before {
+      content: "▱";
+      font-size: 20px
+    }
+
+    html.no-lucide [data-lucide="folder-open"]::before {
+      content: "▣";
+      font-size: 17px
+    }
+
+    html.no-lucide [data-lucide="chevron-left"]::before {
+      content: "‹";
+      font-size: 25px
+    }
+
+    html.no-lucide [data-lucide="chevron-right"]::before {
+      content: "›";
+      font-size: 25px
+    }
+
+    html.no-lucide [data-lucide="plus"]::before {
+      content: "+";
+      font-size: 15px
+    }
+
+    html.no-lucide [data-lucide="sun"]::before {
+      content: "☼";
+      font-size: 17px
+    }
+
+    html.no-lucide [data-lucide="sunrise"]::before {
+      content: "◔";
+      font-size: 16px
+    }
+
+    html.no-lucide [data-lucide="x"]::before {
+      content: "×";
+      font-size: 19px
+    }
+
+    html.no-lucide [data-lucide="info"]::before {
+      content: "i";
+      font-size: 12px
+    }
+
+    html.no-lucide [data-lucide="trash-2"]::before {
+      content: "⌫";
+      font-size: 14px
+    }
+
+    html.no-lucide [data-lucide="sparkles"]::before {
+      content: "✧";
+      font-size: 14px
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(82, 103, 216, .32);
+      outline-offset: 2px
+    }
+
+    #app {
+      height: 100dvh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 17px clamp(18px, 3vw, 42px) 13px;
+      background: rgba(255, 255, 255, .94);
+      border-bottom: 1px solid var(--line)
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(145deg, #7181ee, #4d5dcc);
+      box-shadow: 0 5px 14px rgba(82, 103, 216, .22)
+    }
+
+    .brand-copy {
+      min-width: 0
+    }
+
+    .brand-title {
+      font-weight: 750;
+      letter-spacing: -.035em;
+      font-size: 16px;
+      line-height: 1.2
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: .02em
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .today-label {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .folder-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: #505d73;
+      padding: 9px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background .16s, border-color .16s, transform .16s
+    }
+
+    .folder-btn:hover {
+      background: var(--surface-soft);
+      border-color: #c7cfdf
+    }
+
+    .folder-btn:active {
+      transform: scale(.98)
+    }
+
+    .icon {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      vertical-align: middle;
+      flex: 0 0 auto
+    }
+
+    .status-panel {
+      flex: 0 0 auto;
+      padding: 13px clamp(18px, 3vw, 42px) 14px;
+      background: #fbfcfe;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .status-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #6b7690
+    }
+
+    .status-legend {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex-wrap: wrap
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .legend-emoji {
+      font-size: 13px;
+      line-height: 1
+    }
+
+    .status-days {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px
+    }
+
+    .status-day {
+      width: 25px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0;
+      background: #fff;
+      color: #a6afbd;
+      cursor: default;
+      position: relative;
+      transition: border-color .15s, transform .15s
+    }
+
+    .status-day.odd-month {
+      background: #edf0f5
+    }
+
+    .status-day.today {
+      border-color: #6576e2;
+      box-shadow: inset 0 0 0 1px rgba(101, 118, 226, .12)
+    }
+
+    .status-day:not(.is-empty) {
+      cursor: pointer
+    }
+
+    .status-day:not(.is-empty):hover {
+      border-color: #bac4ed;
+      transform: translateY(-1px)
+    }
+
+    .status-day .state-emoji {
+      font-size: 14px;
+      line-height: 1
+    }
+
+    .status-day .empty-mark {
+      font-size: 15px;
+      color: #aeb6c4
+    }
+
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      padding: 22px clamp(14px, 2.4vw, 34px) 28px;
+      scrollbar-gutter: stable
+    }
+
+    .workspace::-webkit-scrollbar {
+      width: 9px
+    }
+
+    .workspace::-webkit-scrollbar-thumb {
+      background: #d9dfeb;
+      border: 2px solid var(--bg);
+      border-radius: 10px
+    }
+
+    .board-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 2px 13px
+    }
+
+    .board-title {
+      font-size: 19px;
+      font-weight: 760;
+      letter-spacing: -.04em
+    }
+
+    .board-caption {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px
+    }
+
+    .week-range {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 650;
+      white-space: nowrap
+    }
+
+    .mobile-day-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 10px;
+      margin: 0 0 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 13px
+    }
+
+    .nav-arrow {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: #66728a;
+      display: grid;
+      place-items: center;
+      cursor: pointer
+    }
+
+    .nav-arrow:disabled {
+      opacity: .35;
+      cursor: default
+    }
+
+    .mobile-day-meta {
+      text-align: center;
+      min-width: 0
+    }
+
+    .mobile-day-name {
+      font-weight: 750;
+      font-size: 13px
+    }
+
+    .mobile-day-date {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .week-scroll {
+      min-height: 0;
+      overflow: visible;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(31, 48, 89, .035)
+    }
+
+    .week-grid {
+      display: grid;
+      align-items: stretch;
+      min-width: 0
+    }
+
+    .day-column {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: #fff
+    }
+
+    .day-column:last-child {
+      border-right: 0
+    }
+
+    .day-column.is-today {
+      background: linear-gradient(180deg, #f7f8ff 0%, #fff 190px)
+    }
+
+    .day-head {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      min-height: 62px;
+      padding: 12px 10px 10px;
+      background: rgba(250, 251, 254, .97);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px
+    }
+
+    .day-column.is-today .day-head {
+      background: rgba(241, 243, 255, .97);
+      border-bottom-color: #dfe3fb
+    }
+
+    .day-head-main {
+      min-width: 0
+    }
+
+    .day-name {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .075em;
+      font-weight: 800;
+      color: #6e7990
+    }
+
+    .day-date {
+      font-size: 14px;
+      font-weight: 740;
+      letter-spacing: -.02em;
+      margin-top: 3px
+    }
+
+    .today-tag {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      color: var(--brand);
+      background: #e7eaff;
+      border-radius: 6px;
+      padding: 4px 6px;
+      white-space: nowrap
+    }
+
+    .day-content {
+      padding: 12px 9px 15px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0
+    }
+
+    .user-group {
+      min-width: 0
+    }
+
+    .user-group+.user-group {
+      padding-top: 11px;
+      border-top: 1px solid #eff1f5
+    }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      margin-bottom: 8px
+    }
+
+    .user-name {
+      font-size: 10px;
+      font-weight: 850;
+      color: #7d8799;
+      letter-spacing: .09em;
+      text-transform: uppercase
+    }
+
+    .more-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #dfe3f1;
+      background: #fff;
+      color: #5364c5;
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .025em;
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .more-btn:hover {
+      background: #f2f3ff;
+      border-color: #cbd1f5
+    }
+
+    .activity-list {
+      display: flex;
+      align-items: flex-start;
+      align-content: flex-start;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 22px
+    }
+
+    .activity-entry {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      max-width: 100%;
+      min-width: 0
+    }
+
+    .activity-btn {
+      max-width: 100%;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      padding: 7px 8px;
+      border: 1px solid #e4e8f1;
+      border-radius: 9px;
+      background: #fff;
+      color: #344056;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: transform .14s, border-color .14s, box-shadow .14s;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: pan-y
+    }
+
+    .activity-btn:hover:not(.is-disabled) {
+      transform: translateY(-1px);
+      border-color: #c8d0e5;
+      box-shadow: 0 3px 9px rgba(34, 49, 85, .06)
+    }
+
+    .activity-btn:active:not(.is-disabled) {
+      transform: scale(.98)
+    }
+
+    .activity-btn .activity-state {
+      font-size: 12px;
+      line-height: 1;
+      flex: 0 0 auto
+    }
+
+    [data-tooltip],
+    .more-btn,
+    .nav-arrow {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: pan-y
+    }
+
+    .activity-name {
+      min-width: 0;
+      overflow-wrap: anywhere
+    }
+
+    .activity-btn.is-planned {
+      border-color: transparent;
+      background: linear-gradient(#fff, #fff) padding-box,
+        linear-gradient(110deg, #8794f0 0%, #8fc6e8 34%, #8fcba9 67%, #d1a2e7 100%) border-box;
+    }
+
+    .activity-btn.is-planned .activity-name {
+      color: #39466f
+    }
+
+    .activity-btn.is-rainbow {
+      --angle: 0deg;
+      --border-width: 3px;
+      --radius: 9px;
+      position: relative;
+      isolation: isolate;
+      border: 0;
+      border-radius: var(--radius);
+      background: #161922;
+      color: #fff;
+    }
+
+    .activity-btn.is-rainbow::before,
+    .activity-btn.is-rainbow::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--border-width)*-1);
+      border-radius: calc(var(--radius) + var(--border-width));
+      background: conic-gradient(from var(--angle), #ff004c, #ff8a00, #ffe600, #00e676, #00b0ff, #7c4dff, #ff004c);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .activity-btn.is-rainbow::after {
+      filter: blur(14px);
+      opacity: .7
+    }
+
+    .activity-btn.is-rainbow .activity-name {
+      color: #fff
+    }
+
+    .activity-btn.is-rainbow:hover:not(.is-disabled) {
+      border-color: transparent;
+      background: #1e222e;
+      box-shadow: none;
+    }
+
+    .activity-btn.is-completed {
+      background: #f0faf5;
+      border-color: #d4eee1;
+      color: #285d49
+    }
+
+    .activity-btn.is-late {
+      background: #f0faf5;
+      border-color: #d4eee1;
+      color: #285d49
+    }
+
+    /* 1. Gris neutro frío — equilibrado, profesional y limpio */
+    .activity-btn.is-missed-1 {
+      background: #f5f6f7;
+      border-color: #e0e3e6;
+      color: #69727c;
+    }
+
+    /* 2. Gris azulado — tecnológico, moderno y sofisticado */
+    .activity-btn.is-missed-2 {
+      background: #f1f4f7;
+      border-color: #dce3ea;
+      color: #607080;
+    }
+
+    /* 3. Gris cálido — acogedor, suave y elegante */
+    .activity-btn.is-missed-3 {
+      background: #f6f5f2;
+      border-color: #e7e4dd;
+      color: #77746c;
+    }
+
+    /* 4. Gris piedra — natural, sofisticado y ligeramente cálido */
+    .activity-btn.is-missed-4 {
+      background: #f3f1ed;
+      border-color: #dedbd4;
+      color: #706d65;
+    }
+
+    /* 5. Gris grafito suave — mayor contraste y personalidad */
+    .activity-btn.is-missed-5 {
+      background: #eeeeee;
+      border-color: #d8d8d8;
+      color: #626262;
+    }
+
+    .activity-btn.is-additional {
+      background: #f5f7ff;
+      border-color: #e0e5fa
+    }
+
+    .activity-btn.is-extra {
+      color: #3b3f65;
+      border-color: transparent;
+      background: linear-gradient(#fff, #fff) padding-box, linear-gradient(110deg, #d5a2e8, #93b5f1, #91d1b5, #f0c17e) border-box
+    }
+
+    .activity-btn.is-disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      box-shadow: none
+    }
+
+    .activity-btn.is-readonly {
+      cursor: default
+    }
+
+    .activity-btn.is-readonly:hover {
+      transform: none;
+      box-shadow: none
+    }
+
+    .delete-btn {
+      border: 0;
+      background: transparent;
+      color: #a6afbd;
+      display: inline-grid;
+      place-items: center;
+      width: 17px;
+      height: 18px;
+      padding: 0 0 0 1px;
+      cursor: pointer;
+      border-radius: 5px;
+      flex: 0 0 auto
+    }
+
+    .delete-btn:hover {
+      background: #fff0f1;
+      color: #cc5b66
+    }
+
+    .day-off-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #dcefe7;
+      background: #f1faf6;
+      color: #43866c;
+      font-size: 9px;
+      font-weight: 750
+    }
+
+    .empty-note {
+      font-size: 10px;
+      color: #b0b7c3;
+      padding: 3px 1px
+    }
+
+    .board-footnote {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #929bad;
+      font-size: 10px;
+      margin: 12px 3px 0
+    }
+
+    .board-footnote .icon {
+      width: 13px;
+      height: 13px
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 29, 50, .34);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px
+    }
+
+    .overlay.open {
+      display: flex
+    }
+
+    .modal {
+      width: min(620px, 100%);
+      max-height: calc(100dvh - 2rem);
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, .72);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: modal-in .18s ease-out
+    }
+
+    @keyframes modal-in {
+      from {
+        opacity: 0;
+        transform: translateY(7px) scale(.99)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1)
+      }
+    }
+
+    .modal-top {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 17px 20px;
+      background: rgba(255, 255, 255, .97);
+      border-bottom: 1px solid var(--line)
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 780;
+      letter-spacing: -.03em
+    }
+
+    .modal-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .dayoff-btn,
+    .close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .dayoff-btn {
+      border: 1px solid #d4e9df;
+      background: #f0faf5;
+      color: #36765b
+    }
+
+    .dayoff-btn.is-active {
+      border-color: #c6d2fa;
+      background: #eef0ff;
+      color: #5264ca
+    }
+
+    .close-btn {
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: #667187;
+      padding: 9px 10px
+    }
+
+    .close-btn:hover {
+      background: #f7f8fb
+    }
+
+    .modal-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 18px 20px 6px
+    }
+
+    .modal-section+.modal-section {
+      margin-top: 22px
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px
+    }
+
+    .section-title {
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-weight: 850;
+      color: #7b869b
+    }
+
+    .section-hint {
+      font-size: 10px;
+      color: #9aa3b2
+    }
+
+    .modal-activities {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px
+    }
+
+    .modal-activity {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color .14s, background .14s, transform .14s
+    }
+
+    .modal-activity:hover {
+      border-color: #cbd3ed;
+      background: #fafbff;
+      transform: translateY(-1px)
+    }
+
+    .modal-activity.extra {
+      background: linear-gradient(120deg, #fff 0%, #f8f7ff 100%);
+      border-color: #e1ddf5
+    }
+
+    .modal-activity-copy {
+      min-width: 0
+    }
+
+    .modal-activity-name {
+      display: block;
+      font-size: 11px;
+      font-weight: 720;
+      color: #303b51;
+      overflow-wrap: anywhere
+    }
+
+    .modal-activity-desc {
+      display: block;
+      font-size: 10px;
+      color: #929bad;
+      margin-top: 4px;
+      line-height: 1.35
+    }
+
+    .amount {
+      font-size: 10px;
+      font-weight: 800;
+      color: #5868c9;
+      white-space: nowrap
+    }
+
+    .modal-empty {
+      border: 1px dashed #dfe4ee;
+      background: #fafbfe;
+      border-radius: 11px;
+      padding: 13px;
+      color: #8c96a8;
+      font-size: 11px
+    }
+
+    .quota-line {
+      font-size: 10px;
+      color: #818ca0;
+      margin-top: 10px
+    }
+
+    .totals {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin: 8px 0 18px
+    }
+
+    .total-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fbfcfe
+    }
+
+    .total-month {
+      font-size: 10px;
+      color: #8993a5;
+      font-weight: 700
+    }
+
+    .total-value {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -.035em;
+      margin-top: 4px;
+      color: #29354c
+    }
+
+    .modal-bottom-note {
+      position: sticky;
+      bottom: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%);
+      padding: 12px 20px 15px;
+      color: #9aa3b1;
+      font-size: 10px
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 100;
+      max-width: min(290px, calc(100vw - 24px));
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #202a40;
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.48;
+      white-space: pre-line;
+      box-shadow: 0 8px 28px rgba(18, 27, 47, .24);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity .1s, transform .1s
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 120;
+      transform: translate(-50%, 12px);
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #202a40;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 650;
+      box-shadow: 0 8px 24px rgba(20, 30, 50, .18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s, transform .18s
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0)
+    }
+
+    @media (max-width:1100px) and (min-width:701px) {
+      .workspace {
+        padding-left: 14px;
+        padding-right: 14px
+      }
+
+      .day-head {
+        padding-left: 7px;
+        padding-right: 7px
+      }
+
+      .day-content {
+        padding-left: 7px;
+        padding-right: 7px
+      }
+
+      .activity-btn {
+        font-size: 9px;
+        padding: 6px
+      }
+    }
+
+    @media (max-width:700px) {
+      .topbar {
+        padding: 13px 15px 11px;
+        gap: 9px
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px
+      }
+
+      .brand-title {
+        font-size: 14px
+      }
+
+      .brand-subtitle {
+        font-size: 10px
+      }
+
+      .today-label {
+        display: none
+      }
+
+      .folder-btn {
+        padding: 8px 9px;
+        font-size: 10px;
+        gap: 6px
+      }
+
+      .status-panel {
+        padding: 10px 14px 12px
+      }
+
+      .status-topline {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+        margin-bottom: 8px
+      }
+
+      .status-legend {
+        gap: 10px
+      }
+
+      .status-days {
+        gap: 4px
+      }
+
+      .status-day {
+        width: 23px;
+        height: 25px;
+        border-radius: 7px
+      }
+
+      .status-day .state-emoji {
+        font-size: 13px
+      }
+
+      .workspace {
+        padding: 15px 12px 22px;
+        scrollbar-gutter: auto
+      }
+
+      .board-heading {
+        align-items: flex-start;
+        margin-bottom: 11px
+      }
+
+      .board-title {
+        font-size: 17px
+      }
+
+      .board-caption {
+        font-size: 10px
+      }
+
+      .week-range {
+        font-size: 10px;
+        margin-top: 3px
+      }
+
+      .mobile-day-nav {
+        display: flex
+      }
+
+      .week-scroll {
+        border-radius: 15px
+      }
+
+      .week-grid {
+        display: block !important
+      }
+
+      .day-column {
+        display: none;
+        border: 0
+      }
+
+      .day-column.mobile-active {
+        display: flex
+      }
+
+      .day-column.is-today {
+        min-height: 210px
+      }
+
+      .day-head {
+        position: sticky;
+        top: 0;
+        padding: 12px 14px;
+        min-height: 58px
+      }
+
+      .day-name {
+        font-size: 10px
+      }
+
+      .day-date {
+        font-size: 15px
+      }
+
+      .day-content {
+        padding: 14px;
+        gap: 16px
+      }
+
+      .user-group+.user-group {
+        padding-top: 14px
+      }
+
+      .user-name {
+        font-size: 10px
+      }
+
+      .activity-list {
+        gap: 7px
+      }
+
+      .activity-btn {
+        font-size: 11px;
+        padding: 9px 10px;
+        border-radius: 10px
+      }
+
+      .more-btn {
+        font-size: 10px;
+        padding: 6px 8px
+      }
+
+      .board-footnote {
+        font-size: 9px;
+        line-height: 1.45
+      }
+
+      .modal {
+        border-radius: 17px
+      }
+
+      .modal-top {
+        padding: 14px
+      }
+
+      .modal-title {
+        font-size: 14px
+      }
+
+      .modal-subtitle {
+        font-size: 10px
+      }
+
+      .dayoff-btn,
+      .close-btn {
+        font-size: 10px;
+        padding: 8px
+      }
+
+      .modal-scroll {
+        padding: 15px 14px 4px
+      }
+
+      .modal-activities {
+        grid-template-columns: 1fr
+      }
+
+      .totals {
+        gap: 7px
+      }
+
+      .total-card {
+        padding: 10px
+      }
+
+      .total-value {
+        font-size: 15px
+      }
+
+      .modal-bottom-note {
+        padding: 10px 14px 13px
+      }
+    }
+
+    #app[hidden],
+    .gate[hidden],
+    .gate-btn[hidden] {
+      display: none
+    }
+
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--bg)
+    }
+
+    .gate-card {
+      width: min(460px, 100%);
+      padding: 26px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      text-align: center
+    }
+
+    .gate-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -.03em
+    }
+
+    .gate-message {
+      margin: 10px 0 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+      overflow-wrap: anywhere
+    }
+
+    .gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px
+    }
+
+    .gate-btn {
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: #505d73;
+      padding: 10px 15px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .gate-btn.primary {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff
+    }
+
+    .app-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px
+    }
+
+    .app-footer-note {
+      font-size: 10px;
+      color: var(--muted-2)
+    }
+
+    body.is-saving,
+    body.is-saving button {
+      cursor: progress
+    }
+
+    .toast {
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      line-height: 1.45;
+      text-align: center
+    }
+
+    .toast.is-error {
+      background: #8f2d38
+    }
+
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30
+    }
+
+    #fxMorningCanvas {
+      z-index: 29
+    }
+
+    #fxFireworksCanvas {
+      z-index: 30
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important
+      }
+    }
+  </style>
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"
+    onerror="this.dataset.failed='true'"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"
+    onerror="this.dataset.failed='true'"></script>
+</head>
+
+<body>
+  <div class="gate" id="gate">
+    <section class="gate-card" aria-live="polite">
+      <h1 class="gate-title" id="gateTitle">Cargando datos…</h1>
+      <p class="gate-message" id="gateMessage">Preparando la carpeta de datos.</p>
+      <div class="gate-actions">
+        <button type="button" class="gate-btn primary" id="gatePrimary" hidden></button>
+        <button type="button" class="gate-btn" id="gateSecondary" hidden></button>
+      </div>
+    </section>
+  </div>
+
+  <div id="app" hidden>
+
+    <section class="status-panel" aria-label="Estado diario del equipo">
+      <div class="status-days" id="statusDays"></div>
+    </section>
+
+    <main class="workspace" id="workspace">
+      <div class="mobile-day-nav" id="mobileDayNav">
+        <button class="nav-arrow" id="prevDay" type="button" aria-label="Día anterior"><i data-lucide="chevron-left"
+            class="icon"></i></button>
+        <div class="mobile-day-meta">
+          <div class="mobile-day-name" id="mobileDayName"></div>
+          <div class="mobile-day-date" id="mobileDayDate"></div>
+        </div>
+        <button class="nav-arrow" id="nextDay" type="button" aria-label="Día siguiente"><i data-lucide="chevron-right"
+            class="icon"></i></button>
+      </div>
+      <div class="week-scroll" id="weekScroll">
+        <div class="week-grid" id="weekGrid"></div>
+      </div>
+      <footer class="app-footer">
+        <button type="button" class="folder-btn" id="configureBtn"><i data-lucide="folder-open"
+            class="icon"></i><span>Configurar carpeta de datos</span></button>
+        <span class="app-footer-note" id="folderName"></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay" role="presentation">
+    <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-top">
+        <div>
+          <div class="modal-title" id="modalTitle">Más misiones</div>
+          <div class="modal-subtitle" id="modalSubtitle">Actividades extra y adicionales</div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="dayoff-btn" id="dayoffBtn"><i data-lucide="sun" class="icon"></i><span>Día
+              libre</span></button>
+          <button type="button" class="close-btn" id="closeModal" aria-label="Cerrar popup"><i data-lucide="x"
+              class="icon"></i></button>
+        </div>
+      </div>
+      <div class="modal-scroll" id="modalScroll">
+        <section class="modal-section">
+          <div class="section-title-row">
+            <div class="section-title">Misiones extra · pool global</div>
+            <div class="section-hint" id="extraCount"></div>
+          </div>
+          <div class="modal-activities" id="extraActivities"></div>
+        </section>
+        <section class="modal-section">
+          <div class="section-title-row">
+            <div class="section-title">Misiones adicionales</div>
+            <div class="section-hint">Disponibles para este usuario</div>
+          </div>
+          <div class="modal-activities" id="additionalActivities"></div>
+        </section>
+        <section class="modal-section">
+          <div class="section-title-row">
+            <div class="section-title">Incentivos acumulados</div>
+            <div class="section-hint">Solo actividades realizadas</div>
+          </div>
+          <div class="totals" id="totals"></div>
+        </section>
+        <div class="quota-line" id="quotaLine"></div>
+      </div>
+      <div class="modal-bottom-note">Las misiones extra son compartidas: al completarse, dejan de estar disponibles
+        para todo el equipo.</div>
+
+    </section>
+  </div>
+  <canvas class="fx-canvas" id="fxMorningCanvas" aria-hidden="true"></canvas>
+  <canvas class="fx-canvas" id="fxFireworksCanvas" aria-hidden="true"></canvas>
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* Fuente de datos: archivos JSON de la carpeta que elige el usuario.
+       Cada archivo es un array de items con las claves PK/SK de DynamoDB. */
+    const GOAL_FILE = 'incentives-goal.json';
+    const CONFIG_FILE = 'incentives-config.json';
+    const LOG_FILE_RE = /^incentives-log-(\d{4}-\d{2}-\d{2})\.json$/;
+    const DAILY_FILE_RE = /^incentives-daily-(\d{4}-\d{2})\.json$/;
+    const LOG_STATUSES = ['ON_TIME', 'OUT_OF_TIME', 'NOT_DONE', 'DAY_OFF'];
+    const CATCH_UP_DAYS = 1; // Solo se cierra el día anterior; el histórico lo genera otro proceso.
+    const CONFIGURE_LABEL = 'Configurar carpeta de datos';
+    const PERMISSION = { mode: 'readwrite' };
+    const HANDLE_DB = 'incentives-management';
+    const HANDLE_STORE = 'handles';
+    const HANDLE_KEY = 'incentives-data';
+    const LOCK_NAME = 'incentives-data';
+    const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const STATUS_META = {
+      ALL_DONE_ON_TIME: { emoji: '🌻', tag: 'Floreció' },
+      ALL_DONE: { emoji: '🌱', tag: 'Germinó' },
+      PARTIAL: { emoji: '🥀', tag: 'Marchitó' }
+    };
+    const LOG_META = {
+      ON_TIME: { emoji: '✅', tag: 'Hecha a tiempo', className: 'is-completed' },
+      OUT_OF_TIME: { emoji: '☑️', tag: 'Hecha fuera de tiempo', className: 'is-late' },
+      NOT_DONE: { emoji: '❌', tag: 'No hecha', className: 'is-missed-1' }
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const localDayKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const localDate = key => {
+      const [year, month, day] = key.split('-').map(Number);
+      return new Date(year, month - 1, day, 12, 0, 0, 0);
+    };
+    const addDays = (date, amount) => {
+      const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+      copy.setDate(copy.getDate() + amount);
+      return copy;
+    };
+    const dateKeyOffset = (key, amount) => localDayKey(addDays(localDate(key), amount));
+    const formatShortDate = date => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const formatLongDate = date => `${DAY_NAMES[date.getDay()]} ${date.getDate()} de ${MONTHS[date.getMonth()]}`;
+    const formatMoney = amount => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(amount) || 0);
+    const el = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    };
+    const icon = (name, className = 'icon') => {
+      const node = el('i', className);
+      node.setAttribute('data-lucide', name);
+      node.setAttribute('aria-hidden', 'true');
+      return node;
+    };
+    function refreshIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ attrs: { 'stroke-width': 2 } });
+          document.documentElement.classList.remove('no-lucide');
+          return;
+        }
+      } catch (_) { }
+      document.documentElement.classList.add('no-lucide');
+    }
+
+    let items = []; // Último estado confirmado en disco.
+    let dataDir = null;
+    let ready = false;
+    let saving = false;
+    let picking = false;
+    let saveQueue = Promise.resolve();
+    let activePopupUser = null;
+    let lastKnownToday = localDayKey(new Date());
+    let mobileDayIndex = 0;
+    let toastTimer = 0;
+    let boundaryTimer = 0;
+    let tooltipTimer = 0;
+    let longPress = null;
+    let suppressClickUntil = 0;
+    let lastFocusedElement = null;
+
+    class DataError extends Error {
+      constructor(message) { super(message); this.name = 'DataError'; }
+    }
+    class DataWriteError extends DataError {
+      constructor(fileName, cause, unrestored) {
+        const outcome = unrestored.length
+          ? `No se pudo revertir: ${unrestored.join(', ')}. Revisa esos archivos antes de continuar.`
+          : 'No se aplicó ningún cambio.';
+        super(`No se pudo escribir ${fileName} (${cause.name}: ${cause.message}). ${outcome}`);
+        this.name = 'DataWriteError';
+        this.cause = cause;
+        this.unrestored = unrestored;
+      }
+    }
+
+    /* ---------- Referencia a la carpeta (IndexedDB) ---------- */
+    function openHandleDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(HANDLE_DB, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(HANDLE_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    async function useHandleStore(mode, operation) {
+      const db = await openHandleDb();
+      try {
+        return await new Promise((resolve, reject) => {
+          const transaction = db.transaction(HANDLE_STORE, mode);
+          const request = operation(transaction.objectStore(HANDLE_STORE));
+          transaction.oncomplete = () => resolve(request.result);
+          transaction.onerror = transaction.onabort = () => reject(transaction.error || request.error);
+        });
+      } finally { db.close(); }
+    }
+    const readStoredHandle = () => useHandleStore('readonly', store => store.get(HANDLE_KEY));
+    const storeHandle = handle => useHandleStore('readwrite', store => store.put(handle, HANDLE_KEY));
+
+    const hasAccess = async dir => await dir.queryPermission(PERMISSION) === 'granted';
+    const ensureAccess = async dir => await hasAccess(dir) || await dir.requestPermission(PERMISSION) === 'granted';
+
+    /* ---------- Lectura y validación ---------- */
+    async function readTextIfExists(dir, name) {
+      try {
+        const fileHandle = await dir.getFileHandle(name);
+        const file = await fileHandle.getFile();
+        return await file.text();
+      } catch (error) {
+        if (error.name === 'NotFoundError') return null;
+        if (error.name === 'NotAllowedError') throw error;
+        throw new DataError(`${name}: no se pudo leer (${error.name}: ${error.message}).`);
+      }
+    }
+    async function listDatedFiles(dir) {
+      const names = [];
+      for await (const [name, entry] of dir.entries()) {
+        if (entry.kind === 'file' && (LOG_FILE_RE.test(name) || DAILY_FILE_RE.test(name))) names.push(name);
+      }
+      return names.sort();
+    }
+    function validateRecord(fileName, record, index) {
+      const fail = reason => { throw new DataError(`${fileName}, registro ${index + 1}: ${reason}.`); };
+      if (!record || typeof record !== 'object' || Array.isArray(record)) fail('no es un objeto');
+      const { PK, SK, Status } = record;
+      if (typeof PK !== 'string' || typeof SK !== 'string') fail('PK y SK deben ser texto');
+      const isUser = /^USER#[^#]+$/.test(PK);
+      const logDate = fileName.match(LOG_FILE_RE)?.[1];
+      const month = fileName.match(DAILY_FILE_RE)?.[1];
+
+      if (fileName === GOAL_FILE) {
+        const userGoal = isUser && /^GOAL#(WEEKLY|ANNUAL|ADDITIONAL)#[^#]+$/.test(SK);
+        const extraGoal = PK === 'KANBAN#GLOBAL' && /^GOAL#EXTRA#[^#]+$/.test(SK);
+        if (!userGoal && !extraGoal) fail(`${PK} / ${SK} no es un registro de planificación`);
+        if (typeof Status !== 'string') fail('falta Status');
+      } else if (fileName === CONFIG_FILE) {
+        if (!isUser || SK !== 'CONFIG#SETTINGS') fail(`${PK} / ${SK} no es un registro CONFIG#SETTINGS`);
+      } else if (logDate) {
+        if (!isUser || !SK.startsWith(`LOG#${logDate}#`)) fail(`${PK} / ${SK} no es un LOG del ${logDate}`);
+        if (!LOG_STATUSES.includes(Status)) fail(`Status "${Status}" no reconocido`);
+      } else {
+        const isDaily = PK === 'STATUS#TEAM' && SK.startsWith(`DAILY#${month}-`) && /^DAILY#\d{4}-\d{2}-\d{2}$/.test(SK);
+        if (!isDaily) fail(`${PK} / ${SK} no es un STATUS#TEAM del mes ${month}`);
+        if (!Object.hasOwn(STATUS_META, Status)) fail(`Status "${Status}" no reconocido`);
+      }
+    }
+    function parseDataFile(name, text) {
+      if (!text.trim()) throw new DataError(`${name}: el archivo está vacío (posible escritura interrumpida). Elimínalo o restaura su contenido.`);
+      let records;
+      try { records = JSON.parse(text); }
+      catch (error) { throw new DataError(`${name}: el contenido no es un JSON válido (${error.message}).`); }
+      if (!Array.isArray(records)) throw new DataError(`${name}: se esperaba un array de objetos.`);
+      records.forEach((record, index) => validateRecord(name, record, index));
+      return records;
+    }
+    async function loadDataset(dir) {
+      const names = [GOAL_FILE, CONFIG_FILE, ...await listDatedFiles(dir)];
+      const texts = await Promise.all(names.map(name => readTextIfExists(dir, name)));
+      if (texts[0] === null) {
+        throw new DataError(`No se encontró ${GOAL_FILE} (obligatorio) en la carpeta «${dir.name}». Selecciona la carpeta incentives-data.`);
+      }
+      const files = new Map(); // nombre → texto original (solo archivos existentes)
+      const records = [];
+      const keys = new Set();
+      names.forEach((name, index) => {
+        if (texts[index] === null) return; // opcional inexistente = colección vacía
+        files.set(name, texts[index]);
+        for (const record of parseDataFile(name, texts[index])) {
+          const key = `${record.PK}|${record.SK}`;
+          if (keys.has(key)) throw new DataError(`${name}: registro duplicado ${record.PK} / ${record.SK}.`);
+          keys.add(key);
+          records.push(record);
+        }
+      });
+      return { records, files };
+    }
+
+    /* ---------- Escritura ---------- */
+    function fileNameFor(record) {
+      if (record.SK.startsWith('GOAL#')) return GOAL_FILE;
+      if (record.SK === 'CONFIG#SETTINGS') return CONFIG_FILE;
+      if (record.SK.startsWith('LOG#')) return `incentives-log-${record.SK.split('#')[1]}.json`;
+      if (record.PK === 'STATUS#TEAM' && record.SK.startsWith('DAILY#')) return `incentives-daily-${record.SK.slice(6, 13)}.json`;
+      throw new DataError(`Registro sin archivo de destino: ${record.PK} / ${record.SK}.`);
+    }
+    function groupByFile(records) {
+      const groups = new Map();
+      for (const record of records) {
+        const name = fileNameFor(record);
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(record);
+      }
+      return groups;
+    }
+    const snapshot = records => new Map([...groupByFile(records)].map(([name, list]) => [name, JSON.stringify(list)]));
+    const signature = records => JSON.stringify([...snapshot(records)].sort(([a], [b]) => a.localeCompare(b)));
+    const serialize = records => `${JSON.stringify(records, null, 2)}\n`;
+    // El DAILY se escribe al final: si el proceso se interrumpe, se volverá a generar.
+    const writePriority = name => DAILY_FILE_RE.test(name) ? 2 : name === GOAL_FILE ? 1 : 0;
+
+    async function writeTextFile(dir, name, text) {
+      const fileHandle = await dir.getFileHandle(name, { create: true });
+      const writable = await fileHandle.createWritable();
+      try {
+        await writable.write(text);
+        await writable.close(); // El contenido se reemplaza recién al cerrar.
+      } catch (error) {
+        try { await writable.abort(); } catch (_) { }
+        throw error;
+      }
+    }
+    async function removeIfExists(dir, name) {
+      try { await dir.removeEntry(name); }
+      catch (error) { if (error.name !== 'NotFoundError') throw error; }
+    }
+    // Escribe todos los cambios o ninguno: ante un fallo restaura lo ya escrito.
+    async function commitFiles(dir, changes) {
+      const attempted = [];
+      try {
+        for (const change of changes) {
+          attempted.push(change);
+          await writeTextFile(dir, change.name, change.text);
+        }
+      } catch (error) {
+        const failed = attempted[attempted.length - 1];
+        const unrestored = [];
+        for (const change of [...attempted].reverse()) {
+          try {
+            if (change.previous === null) await removeIfExists(dir, change.name);
+            else if (change !== failed) await writeTextFile(dir, change.name, change.previous);
+          } catch (_) { unrestored.push(change.name); }
+        }
+        throw new DataWriteError(failed.name, error, unrestored);
+      }
+    }
+
+    /* ---------- Transacciones ---------- */
+    // Una operación a la vez, también entre pestañas del mismo origen.
+    function withDataLock(task) {
+      const result = saveQueue.then(() => navigator.locks ? navigator.locks.request(LOCK_NAME, task) : task());
+      saveQueue = result.catch(() => { });
+      return result;
+    }
+    /* Relee la carpeta, aplica `mutate` (lógica de negocio, síncrona) sobre lo recién leído,
+       escribe los archivos afectados y solo entonces publica el nuevo estado. */
+    function runTransaction(dir, mutate) {
+      return withDataLock(async () => {
+        const target = dir || dataDir;
+        const { records, files } = await loadDataset(target);
+        const before = snapshot(records);
+        const committed = items;
+        let result;
+        items = records;
+        try { result = mutate(); }
+        finally { items = committed; }
+        const after = snapshot(records);
+        const groups = groupByFile(records);
+        const changes = [...new Set([...before.keys(), ...after.keys()])]
+          .filter(name => before.get(name) !== after.get(name))
+          .sort((a, b) => writePriority(a) - writePriority(b))
+          .map(name => ({ name, text: serialize(groups.get(name) || []), previous: files.get(name) ?? null }));
+        await commitFiles(target, changes);
+        const changed = signature(records) !== signature(items);
+        items = records;
+        dataDir = target;
+        return { result, changed };
+      });
+    }
+
+    function getTodayKey() { return localDayKey(new Date()); }
+    function getUsers() {
+      const present = new Set(items.filter(x => x.PK && x.PK.startsWith('USER#')).map(x => x.PK.slice(5)));
+      return ['F', 'M', 'J'].filter(userId => present.has(userId));
+    }
+    function getGoalsForUser(userId, type) {
+      return items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith(`GOAL#${type}#`) && x.Status === 'ACTIVE');
+    }
+    function getExtraGoals() {
+      return items.filter(x => x.PK === 'KANBAN#GLOBAL' && x.SK.startsWith('GOAL#EXTRA#') && x.Status === 'PENDING');
+    }
+    function getLogs(userId, dateKey) {
+      return items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith(`LOG#${dateKey}#`));
+    }
+    function getDayOff(userId, dateKey) {
+      return getLogs(userId, dateKey).some(x => x.Status === 'DAY_OFF');
+    }
+    function hasGoalLog(userId, dateKey, goal) {
+      return getLogs(userId, dateKey).some(log => log.GoalSK === goal.SK);
+    }
+    function scheduledOn(goal, date) {
+      if (goal.Status !== 'ACTIVE') return false;
+      if (goal.SK.startsWith('GOAL#WEEKLY#')) {
+        return Array.isArray(goal.Schedule?.days) && goal.Schedule.days.includes(DAY_CODES[date.getDay()]);
+      }
+      if (goal.SK.startsWith('GOAL#ANNUAL#')) {
+        return Array.isArray(goal.Schedule?.months) && goal.Schedule.months.includes(date.getMonth() + 1)
+          && Array.isArray(goal.Schedule?.daysOfMonth) && goal.Schedule.daysOfMonth.includes(date.getDate());
+      }
+      return false;
+    }
+    function getScheduledGoalsForUser(userId, dateKey) {
+      const date = localDate(dateKey);
+      return [...getGoalsForUser(userId, 'WEEKLY'), ...getGoalsForUser(userId, 'ANNUAL')]
+        .filter(goal => scheduledOn(goal, date));
+    }
+    function completedActivityLogCount(userId, dateKey) {
+      return getLogs(userId, dateKey).filter(log => log.GoalSK && ['ON_TIME', 'OUT_OF_TIME'].includes(log.Status)).length;
+    }
+    function isPersonalDayComplete(userId, dateKey) {
+      const goals = getScheduledGoalsForUser(userId, dateKey);
+      if (!goals.length) return false;
+      const completed = new Set(getLogs(userId, dateKey)
+        .filter(log => ['ON_TIME', 'OUT_OF_TIME'].includes(log.Status))
+        .map(log => log.GoalSK));
+      return goals.every(goal => completed.has(goal.SK));
+    }
+    function getTeamStreakThroughYesterday() {
+      let streak = 0;
+      let dateKey = dateKeyOffset(getTodayKey(), -1);
+      // Bound the scan to 10 years; missing materialized days intentionally stop the streak.
+      for (let day = 0; day < 3650; day++, dateKey = dateKeyOffset(dateKey, -1)) {
+        const status = statusForDay(dateKey);
+        if (status !== 'ALL_DONE' && status !== 'ALL_DONE_ON_TIME') break;
+        streak++;
+      }
+      return streak;
+    }
+    function amountFor(goal, status = 'ON_TIME') {
+      if (goal.Amounts) {
+        return Number(status === 'OUT_OF_TIME' ? goal.Amounts.outOfTime : goal.Amounts.onTime) || 0;
+      }
+      return Number(goal.Amount) || 0;
+    }
+    function validTimeBlock(goal) {
+      return Boolean(goal.TimeBlock && /^\d{2}:\d{2}$/.test(goal.TimeBlock.start || '') && /^\d{2}:\d{2}$/.test(goal.TimeBlock.end || ''));
+    }
+    function minutesOfTime(value) {
+      const [hours, minutes] = value.split(':').map(Number);
+      return hours * 60 + minutes;
+    }
+    function currentMinutes() {
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+    function parseClockTime(value) {
+      if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) return null;
+      const [hours, minutes] = value.split(':').map(Number);
+      return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+    }
+    function validFxDelay(value) {
+      return Number.isFinite(value) && value >= 0 && value <= 2147483647;
+    }
+    function resolveFxPreset(id) {
+      if (typeof id !== 'string') return null;
+      if (FxRuntime.hasPreset(id)) return { id, repetitions: 1 };
+      const finale = id.match(/^GrandFinale3SalvosFx-X([1-4])$/i);
+      return finale ? { id: 'GrandFinale3SalvosFx', repetitions: Number(finale[1]) } : null;
+    }
+    function getFxSettings(userId) {
+      const settings = items.find(item => item.PK === `USER#${userId}` && item.SK === 'CONFIG#SETTINGS');
+      const fx = settings?.Fx;
+      if (!fx || typeof fx !== 'object' || Array.isArray(fx)) return null;
+
+      const goodMorning = fx.goodMorning;
+      const cutoff = parseClockTime(goodMorning?.cutoff);
+      const goodMorningConfig = goodMorning?.enabled === true
+        && cutoff !== null && validFxDelay(goodMorning.delayMs)
+        ? { cutoff, delayMs: goodMorning.delayMs } : null;
+
+      const dayCompleted = fx.dayCompleted;
+      let dayCompletedConfig = null;
+      if (dayCompleted?.enabled === true && validFxDelay(dayCompleted.delayMs)) {
+        const baseFxRandom = Array.isArray(dayCompleted.baseFxRandom)
+          ? dayCompleted.baseFxRandom.map(resolveFxPreset).filter(Boolean) : [];
+        const streak = dayCompleted.streak;
+        const cadence = resolveFxPreset(streak?.cadence123Fx);
+        const milestones = {};
+        if (streak?.milestoneFinals && typeof streak.milestoneFinals === 'object' && !Array.isArray(streak.milestoneFinals)) {
+          for (const [days, presetId] of Object.entries(streak.milestoneFinals)) {
+            const preset = resolveFxPreset(presetId);
+            if (/^[1-9]\d*$/.test(days) && preset) milestones[Number(days)] = preset;
+          }
+        }
+        dayCompletedConfig = {
+          delayMs: dayCompleted.delayMs,
+          baseFxRandom,
+          streak: streak?.enabled === true && cadence && validFxDelay(streak.offsetMs)
+            ? { cadence, offsetMs: streak.offsetMs, milestones } : null
+        };
+      }
+      return { goodMorning: goodMorningConfig, dayCompleted: dayCompletedConfig };
+    }
+    function isBeforeBlock(goal) {
+      return validTimeBlock(goal) && currentMinutes() < minutesOfTime(goal.TimeBlock.start);
+    }
+    function timeUntilLabel(start) {
+      const difference = minutesOfTime(start) - currentMinutes();
+      if (difference <= 0) return 'Disponible ahora';
+      const hours = Math.floor(difference / 60), minutes = difference % 60;
+      if (hours === 0) return `Disponible en ${minutes} min`;
+      if (minutes === 0) return `Disponible en ${hours} h`;
+      return `Disponible en ${hours} h ${minutes} min`;
+    }
+    function localTimestamp() {
+      const now = new Date();
+      return `${localDayKey(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+    }
+    function randomSuffix() {
+      const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
+      let out = '';
+      try {
+        const bytes = new Uint8Array(8); crypto.getRandomValues(bytes);
+        for (const byte of bytes) out += alphabet[byte % alphabet.length];
+      } catch (_) {
+        for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return out;
+    }
+    function goalId(goal) { return goal.SK.split('#').at(-1); }
+
+    /* ---------- FX visuales (adaptados de los laboratorios de efectos) ---------- */
+    const FxRuntime = (() => {
+      const morningCanvas = $('#fxMorningCanvas');
+      const fireworksCanvas = $('#fxFireworksCanvas');
+      const morningContext = morningCanvas.getContext('2d');
+      const fireworksContext = fireworksCanvas.getContext('2d');
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+      let width = window.innerWidth, height = window.innerHeight, dpr = 1, morningDpr = 1;
+      let rainParts = [], rainFrame = 0, rainLast = 0;
+      const particles = [], rockets = [];
+      let fireworksFrame = 0, fireworksLast = 0;
+      const random = (min, max) => min + Math.random() * (max - min);
+      const choose = values => values[Math.floor(Math.random() * values.length)];
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+      const leafMotion = { n: 35, size: [9, 17], vy: [45, 80], sway: 100, spin: 2 };
+      const emojiRain = char => ({ ...leafMotion, shape: 'emoji', chars: [char], colors: ['#fff'] });
+      const monthlyRains = [
+        emojiRain('🍉'), emojiRain('🍦'),
+        { ...leafMotion, shape: 'leaf', colors: ['#d97706', '#b45309', '#dc2626', '#ca8a04'] },
+        emojiRain('📚'), emojiRain('🌹'), emojiRain('☂️'), emojiRain('☕'), emojiRain('🐱'), emojiRain('🌼'),
+        { shape: 'petal', n: 80, size: [7, 12], vy: [40, 70], sway: 80, spin: 1.5, colors: ['#ffd1dc', '#ffb7c5', '#f9a8d4'] },
+        emojiRain('🍓'),
+        { shape: 'paper', n: 140, size: [8, 14], vy: [60, 120], sway: 30, spin: 4, colors: ['#f04438', '#fdb022', '#12b76a', '#2e90fa', '#ee46bc'] }
+      ];
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        morningDpr = window.devicePixelRatio || 1;
+        morningCanvas.width = width * morningDpr;
+        morningCanvas.height = height * morningDpr;
+        morningContext.setTransform(morningDpr, 0, 0, morningDpr, 0, 0);
+        fireworksCanvas.width = Math.floor(width * dpr);
+        fireworksCanvas.height = Math.floor(height * dpr);
+        fireworksContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function drawRainShape(shape, size, part) {
+        const ctx = morningContext;
+        if (shape === 'paper') {
+          ctx.fillRect(-size / 2, -size / 4, size, size / 2);
+        } else if (shape === 'petal') {
+          ctx.beginPath(); ctx.ellipse(0, 0, size * .7, size * .4, 0, 0, 7); ctx.fill();
+        } else if (shape === 'leaf') {
+          ctx.beginPath(); ctx.moveTo(-size, 0);
+          ctx.quadraticCurveTo(0, -size, size, 0); ctx.quadraticCurveTo(0, size, -size, 0); ctx.fill();
+        } else {
+          ctx.font = `${size * 2}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(part.char, 0, 0);
+        }
+      }
+
+      function launchGoodMorning(dateKey) {
+        if (reducedMotion) return;
+        const month = localDate(dateKey).getMonth();
+        const config = monthlyRains[month];
+        rainParts = [];
+        for (let i = 0; i < config.n; i++) {
+          const size = random(...config.size);
+          rainParts.push({
+            config, size, x: random(0, width), y: -random(20, height * .8),
+            vy: random(...config.vy) * (height / 600 + .4), phase: random(0, 7),
+            angle: config.spin ? random(0, 7) : 0, spin: random(-config.spin, config.spin),
+            color: choose(config.colors), char: config.chars ? choose(config.chars) : ''
+          });
+        }
+        if (!rainFrame) { rainLast = performance.now(); rainFrame = requestAnimationFrame(drawRain); }
+      }
+
+      function drawRain(now) {
+        const dt = Math.min(Math.max((now - rainLast) / 1000, 0), .05);
+        rainLast = now;
+        morningContext.clearRect(0, 0, width, height);
+        rainParts = rainParts.filter(part => {
+          part.y += part.vy * dt;
+          part.phase += dt * 2;
+          part.angle += part.spin * dt;
+          morningContext.save();
+          morningContext.translate(part.x + Math.sin(part.phase) * part.config.sway, part.y);
+          morningContext.rotate(part.angle);
+          morningContext.fillStyle = morningContext.strokeStyle = part.color;
+          if (part.config.blink) morningContext.globalAlpha = .25 + .75 * Math.abs(Math.sin(part.phase * 2));
+          drawRainShape(part.config.shape, part.size, part);
+          morningContext.restore();
+          return part.y < height + 50;
+        });
+        if (rainParts.length) rainFrame = requestAnimationFrame(drawRain);
+        else { rainFrame = 0; morningContext.clearRect(0, 0, width, height); }
+      }
+
+      function addBurst(x, y, options) {
+        const { hue = 42, hueSpread = 22, count = 90, shape = 'sphere', speed = 240,
+          friction = .968, gravity = 165, life = 1.55, twinkle = false, crackle = false, size = 2.4 } = options;
+        for (let i = 0; i < count; i++) {
+          let angle, velocity;
+          if (shape === 'double-ring') {
+            const inner = i < count * .4;
+            angle = (Math.PI * 2 * i) / (inner ? count * .4 : count * .6);
+            velocity = speed * (inner ? random(.48, .56) : random(.95, 1.08));
+          } else if (shape === 'heart') {
+            const t = (Math.PI * 2 * i) / count;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            angle = Math.atan2(hy, hx);
+            velocity = (Math.hypot(hx, hy) / 16) * speed * random(.92, 1.06);
+          } else if (shape === 'willow') {
+            angle = random(0, Math.PI * 2); velocity = speed * Math.pow(Math.random(), .45);
+          } else {
+            angle = random(0, Math.PI * 2); velocity = speed * Math.pow(Math.random(), .52);
+          }
+          if (shape === 'double-ring' && !Number.isFinite(angle)) angle = random(0, Math.PI * 2);
+          particles.push({
+            x, y, px: x, py: y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
+            hue: (hue + random(-hueSpread, hueSpread) + 360) % 360,
+            life: life * random(.75, 1.22), maxLife: life * 1.15,
+            friction: friction * random(.996, 1.004), gravity, twinkle,
+            crackle: crackle && Math.random() < .22, size: size * random(.75, 1.28), fade: random(.85, 1.15)
+          });
+        }
+        // Bound memory/CPU during rapid repeated completions without limiting event triggers.
+        if (particles.length > 6000) particles.splice(0, particles.length - 6000);
+        startFireworksLoop();
+      }
+
+      function launchFireworks(options) {
+        if (reducedMotion) return;
+        const startX = random(width * .2, width * .8);
+        const targetY = random(height * .16, height * .42);
+        const rocketCount = options.rockets ?? 1;
+        for (let index = 0; index < rocketCount; index++) {
+          const x = rocketCount === 1 ? startX : clamp(startX + (index - (rocketCount - 1) / 2) * random(85, 145), width * .12, width * .88);
+          const y = targetY + random(-36, 36);
+          setTimeout(() => {
+            rockets.push({
+              x, y: height + 10, px: x, py: height + 10, vx: random(-28, 28),
+              vy: -Math.sqrt(Math.max(120, 2 * 430 * (height - y))), targetY: y,
+              hue: (options.hue + random(-18, 18) + 360) % 360, options
+            });
+            startFireworksLoop();
+          }, index * (options.stagger ?? 190));
+        }
+      }
+
+      function drawFireworks(now) {
+        const dt = Math.min((now - fireworksLast) / 1000, .04) || .016;
+        fireworksLast = now;
+        const ctx = fireworksContext;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const rocket = rockets[i];
+          rocket.px = rocket.x; rocket.py = rocket.y;
+          rocket.x += rocket.vx * dt; rocket.y += rocket.vy * dt; rocket.vy += 430 * dt;
+          ctx.strokeStyle = `hsla(${rocket.hue}, 90%, 82%, 0.9)`;
+          ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(rocket.px, rocket.py); ctx.lineTo(rocket.x, rocket.y); ctx.stroke();
+          if (rocket.vy >= -25 || rocket.y <= rocket.targetY) {
+            addBurst(rocket.x, rocket.y, { ...rocket.options, hue: rocket.hue });
+            rockets.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const particle = particles[i];
+          particle.px = particle.x; particle.py = particle.y;
+          const damping = Math.pow(particle.friction, dt * 60);
+          particle.vx *= damping; particle.vy = particle.vy * damping + particle.gravity * dt;
+          particle.x += particle.vx * dt; particle.y += particle.vy * dt;
+          particle.life -= dt * particle.fade;
+          if (particle.life <= 0) {
+            if (particle.crackle) {
+              for (let k = 0; k < 5; k++) {
+                const angle = random(0, Math.PI * 2), speed = random(35, 95);
+                particles.push({
+                  x: particle.x, y: particle.y, px: particle.x, py: particle.y,
+                  vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hue: 48,
+                  life: random(.22, .42), maxLife: .42, friction: .94, gravity: 110,
+                  twinkle: true, crackle: false, size: 1.5, fade: 1.2
+                });
+              }
+            }
+            particles.splice(i, 1);
+            continue;
+          }
+          const ratio = clamp(particle.life / particle.maxLife, 0, 1);
+          const alpha = particle.twinkle && ratio < .45 && Math.random() < .35 ? ratio * .25 : ratio;
+          const light = ratio > .72 ? 92 : 55 + ratio * 22;
+          ctx.strokeStyle = `hsla(${particle.hue}, 96%, ${light}%, ${alpha})`;
+          ctx.lineWidth = particle.size * (.45 + ratio * .7); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(particle.px, particle.py); ctx.lineTo(particle.x, particle.y); ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        if (rockets.length || particles.length) fireworksFrame = requestAnimationFrame(drawFireworks);
+        else { fireworksFrame = 0; ctx.clearRect(0, 0, width, height); }
+      }
+
+      function startFireworksLoop() {
+        if (!fireworksFrame) { fireworksLast = performance.now(); fireworksFrame = requestAnimationFrame(drawFireworks); }
+      }
+
+      const fireworksPresets = {
+        RubyHeartFx: { hue: 346, hueSpread: 8, count: 96, shape: 'heart', speed: 220, gravity: 120, life: 1.75 },
+        WeepingWillowFx: { hue: 48, hueSpread: 10, count: 120, shape: 'willow', speed: 205, gravity: 115, friction: .978, life: 2.6, size: 2 },
+        CoralDoubleRingFx: { hue: 350, count: 110, shape: 'double-ring', speed: 255, life: 1.45 },
+        GrandFinale3SalvosFx: { rockets: 3, stagger: 210, hue: 40, hueSpread: 65, count: 115, shape: 'sphere', speed: 265, crackle: true, twinkle: true, life: 1.85 }
+      };
+
+      function playPreset(id, repetitions = 1) {
+        const preset = fireworksPresets[id];
+        if (!preset || reducedMotion) return false;
+        for (let repetition = 0; repetition < repetitions; repetition++) {
+          setTimeout(() => launchFireworks({ ...preset }), repetition * 180);
+        }
+        return true;
+      }
+
+      return { launchGoodMorning, playPreset, hasPreset: id => Object.hasOwn(fireworksPresets, id) };
+    })();
+
+    function runCatchUp(days = CATCH_UP_DAYS) {
+      const today = getTodayKey();
+      let changed = false;
+      for (let offset = days; offset >= 1; offset--) {
+        const dateKey = dateKeyOffset(today, -offset);
+        const date = localDate(dateKey);
+        for (const userId of getUsers()) {
+          if (getDayOff(userId, dateKey)) continue;
+          const activeGoals = [
+            ...getGoalsForUser(userId, 'WEEKLY'),
+            ...getGoalsForUser(userId, 'ANNUAL')
+          ];
+          for (const goal of activeGoals) {
+            if (!scheduledOn(goal, date) || hasGoalLog(userId, dateKey, goal)) continue;
+            const lostAmount = amountFor(goal, 'ON_TIME');
+            items.push({
+              PK: `USER#${userId}`,
+              SK: `LOG#${dateKey}#${goalId(goal)}`,
+              GoalSK: goal.SK,
+              Name: goal.Name || 'Actividad',
+              Description: goal.Description || '',
+              Status: 'NOT_DONE',
+              LostAmount: lostAmount
+            });
+            changed = true;
+          }
+        }
+        const teamKey = `DAILY#${dateKey}`;
+        const teamExists = items.some(x => x.PK === 'STATUS#TEAM' && x.SK === teamKey);
+        if (!teamExists) {
+          const dayLogs = items.filter(x => x.PK.startsWith('USER#') && x.SK.startsWith(`LOG#${dateKey}#`));
+          const hasNotDone = dayLogs.some(x => x.Status === 'NOT_DONE');
+          const hasOutOfTime = dayLogs.some(x => x.Status === 'OUT_OF_TIME');
+          const status = hasNotDone ? 'PARTIAL' : hasOutOfTime ? 'ALL_DONE' : 'ALL_DONE_ON_TIME';
+          items.push({ PK: 'STATUS#TEAM', SK: teamKey, Status: status });
+          changed = true;
+        }
+      }
+      return changed;
+    }
+
+    function statusForDay(dateKey) {
+      return items.find(x => x.PK === 'STATUS#TEAM' && x.SK === `DAILY#${dateKey}`)?.Status || null;
+    }
+    function renderStatusStrip() {
+      const root = $('#statusDays'); root.replaceChildren();
+      const today = getTodayKey();
+      for (let offset = 39; offset >= 0; offset--) {
+        const date = addDays(localDate(today), -offset);
+        const key = localDayKey(date);
+        const status = statusForDay(key);
+        const meta = status ? STATUS_META[status] : null;
+        const button = el('button', `status-day ${date.getMonth() % 2 === 0 ? 'odd-month' : ''} ${key === today ? 'today' : ''} ${meta ? '' : 'is-empty'}`);
+        button.type = 'button';
+        button.setAttribute('aria-label', `${formatShortDate(date)} · ${meta?.tag || 'En curso'}`);
+        const emoji = el('span', meta ? 'state-emoji' : 'empty-mark', meta?.emoji || '·');
+        button.append(emoji);
+        const statusLabel = meta?.tag || (key === today ? 'En curso' : 'Sin registro');
+        button.dataset.tooltip = `${formatShortDate(date)} · ${statusLabel}`;
+        root.append(button);
+      }
+    }
+
+    function startOfWeek(date) {
+      return addDays(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12), -date.getDay());
+    }
+    function buildWeekDates() {
+      const today = localDate(getTodayKey());
+      const sunday = startOfWeek(today);
+      return Array.from({ length: 7 }, (_, index) => addDays(sunday, index));
+    }
+    function formatWeekRange(days) {
+      const first = days[0], last = days[6];
+      const month1 = MONTHS[first.getMonth()].slice(0, 3), month2 = MONTHS[last.getMonth()].slice(0, 3);
+      return first.getMonth() === last.getMonth()
+        ? `${first.getDate()}–${last.getDate()} ${month1.toUpperCase()}`
+        : `${first.getDate()} ${month1.toUpperCase()} – ${last.getDate()} ${month2.toUpperCase()}`;
+    }
+    function createActivityButton({ userId, dateKey, goal, log, readonly = false, disabled = false, source = 'goal' }) {
+      const button = el('button', `activity-btn ${log ? LOG_META[log.Status]?.className || '' : source === 'extra' ? 'is-extra' : source === 'additional' ? 'is-additional' : 'is-planned'} ${disabled ? 'is-disabled' : ''} ${readonly ? 'is-readonly' : ''}`);
+      button.type = 'button';
+      const label = log ? (LOG_META[log.Status]?.tag || 'Actividad registrada') : goal.Name || 'Actividad';
+      button.setAttribute('aria-label', `${userId}: ${label}`);
+      const state = el('span', 'activity-state', log ? (LOG_META[log.Status]?.emoji || '') : '');
+      const name = el('span', 'activity-name', log?.Name || goal.Name || 'Actividad');
+      button.append(state, name);
+
+      if (log) {
+        const tipParts = [];
+        const meta = LOG_META[log.Status];
+        if (meta) tipParts.push(meta.tag);
+        if (log.CompletedAt) {
+          const time = String(log.CompletedAt).match(/T(\d{2}:\d{2})/);
+          if (time) tipParts.push(`Hora: ${time[1]}`);
+        }
+        if (log.Status === 'NOT_DONE') {
+          const lost = log.LostAmount ?? (goal ? amountFor(goal, 'ON_TIME') : 0);
+          tipParts.push(`No ganado: ${formatMoney(lost)}`);
+          if (log.Description) tipParts.push(log.Description);
+        } else if (log.EarnedAmount !== undefined) {
+          tipParts.push(`Incentivo: ${formatMoney(log.EarnedAmount)}`);
+        }
+        button.dataset.tooltip = tipParts.join('\n');
+        button.classList.add('is-readonly');
+        button.dataset.action = 'show-log';
+        if (!readonly && dateKey === getTodayKey() && log.GoalSK) {
+          const wrapper = el('div', 'activity-entry');
+          const del = el('button', 'delete-btn');
+          del.type = 'button'; del.setAttribute('aria-label', `Eliminar registro de ${log.Name || 'actividad'}`);
+          del.append(icon('trash-2', 'icon'));
+          del.dataset.action = 'delete-log';
+          del.dataset.userId = userId;
+          del.dataset.logSk = log.SK;
+          wrapper.append(button, del);
+          return wrapper;
+        }
+        return button;
+      }
+
+      let tip = [];
+      if (validTimeBlock(goal)) {
+        tip.push(`Horario: ${goal.TimeBlock.start}–${goal.TimeBlock.end}`);
+        if (dateKey === getTodayKey() && isBeforeBlock(goal)) tip.push(timeUntilLabel(goal.TimeBlock.start));
+      }
+      if (goal.Description) tip.push(goal.Description);
+      tip.push(`Incentivo: ${formatMoney(amountFor(goal, 'ON_TIME'))}`);
+      button.dataset.tooltip = tip.join('\n');
+
+      // ANNUAL: todo el día. WEEKLY: solo dentro del bloque horario (inclusive).
+      const type = goal.SK.split('#')[1];
+      const now = currentMinutes();
+      const inWeeklyBlock = type === 'WEEKLY' && validTimeBlock(goal)
+        && now >= minutesOfTime(goal.TimeBlock.start)
+        && now <= minutesOfTime(goal.TimeBlock.end);
+      if (dateKey === getTodayKey() && (type === 'ANNUAL' || inWeeklyBlock)) {
+        button.classList.add('is-rainbow');
+      }
+
+      if (disabled) {
+        button.setAttribute('aria-disabled', 'true');
+        button.dataset.blocked = 'true';
+      } else {
+        button.dataset.action = 'complete-goal';
+        button.dataset.userId = userId;
+        button.dataset.goalSk = goal.SK;
+        button.dataset.dateKey = dateKey;
+      }
+      return button;
+    }
+
+    function buildUserDay(userId, date, dateKey, isToday) {
+      const group = el('section', 'user-group');
+      const userRow = el('div', 'user-row');
+      userRow.append(el('div', 'user-name', userId));
+      if (isToday) {
+        const more = el('button', 'more-btn');
+        more.type = 'button'; more.append(icon('plus', 'icon'), el('span', '', 'MÁS'));
+        more.setAttribute('aria-label', `Ver más actividades de ${userId}`);
+        more.dataset.action = 'open-more'; more.dataset.userId = userId;
+        userRow.append(more);
+      }
+      group.append(userRow);
+
+      const list = el('div', 'activity-list');
+      const userLogs = getLogs(userId, dateKey);
+      const dayOff = userLogs.some(x => x.Status === 'DAY_OFF');
+      const activityLogs = userLogs.filter(x => x.Status !== 'DAY_OFF' && x.GoalSK);
+      const sortedLogs = [...activityLogs].sort((a, b) => (a.CompletedAt || '').localeCompare(b.CompletedAt || ''));
+      const loggedGoalIds = new Set(sortedLogs.map(x => x.GoalSK));
+
+      for (const log of sortedLogs) {
+        const goal = items.find(x => x.SK === log.GoalSK) || null;
+        list.append(createActivityButton({ userId, dateKey, goal, log, readonly: !isToday }));
+      }
+
+      if (isToday) {
+        if (!dayOff) {
+          const scheduled = [
+            ...getGoalsForUser(userId, 'WEEKLY'),
+            ...getGoalsForUser(userId, 'ANNUAL')
+          ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK));
+          for (const goal of scheduled) {
+            const isTooEarly = validTimeBlock(goal) && isBeforeBlock(goal);
+            list.append(createActivityButton({ userId, dateKey, goal, disabled: isTooEarly }));
+          }
+          const quotaItem = items.find(x => x.PK === `USER#${userId}` && x.SK === 'CONFIG#SETTINGS');
+          const minExtra = Math.max(0, Number(quotaItem?.DailyQuota?.minExtra) || 0);
+          const extraDone = items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith(`LOG#${dateKey}#`)
+            && x.GoalSK?.startsWith('GOAL#EXTRA#')).length;
+          const pendingCount = getExtraGoals().length;
+          const launchers = Math.max(0, Math.min(minExtra - extraDone, pendingCount));
+          for (let i = 0; i < launchers; i++) {
+            const extraButton = el('button', 'activity-btn is-extra');
+            extraButton.type = 'button'; extraButton.append(icon('sparkles', 'icon'), el('span', 'activity-name', 'Extra'));
+            extraButton.dataset.action = 'open-more'; extraButton.dataset.userId = userId;
+            extraButton.dataset.tooltip = 'Actividades extra del equipo\nAbre +MÁS para elegir una actividad del pool global.';
+            list.append(extraButton);
+          }
+        }
+      } else if (date < localDate(getTodayKey())) {
+        // Los días anteriores muestran exclusivamente los registros ya materializados.
+      } else {
+        const planned = [
+          ...getGoalsForUser(userId, 'WEEKLY'),
+          ...getGoalsForUser(userId, 'ANNUAL')
+        ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK));
+        for (const goal of planned) {
+          list.append(createActivityButton({ userId, dateKey, goal, disabled: true }));
+        }
+      }
+
+      if (dayOff) {
+        const chip = el('div', 'day-off-chip');
+        chip.append(icon('sun', 'icon'), el('span', '', 'Día libre'));
+        list.prepend(chip);
+      }
+      if (!list.childElementCount) list.append(el('span', 'empty-note', 'Sin actividades'));
+      group.append(list);
+      return group;
+    }
+
+    function renderWeek() {
+      const todayKey = getTodayKey();
+      const today = localDate(todayKey);
+      const days = buildWeekDates();
+      //$('#weekRange').textContent = formatWeekRange(days);
+      const grid = $('#weekGrid'); grid.replaceChildren();
+      const columns = days.map((date, index) => {
+        const key = localDayKey(date);
+        const isToday = key === todayKey;
+        const column = el('section', `day-column ${isToday ? 'is-today' : ''}`);
+        column.dataset.dateKey = key;
+        const head = el('div', 'day-head');
+        const main = el('div', 'day-head-main');
+        main.append(el('div', 'day-name', DAY_NAMES[date.getDay()]), el('div', 'day-date', `${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}`));
+        head.append(main);
+        if (isToday) head.append(el('span', 'today-tag', 'HOY'));
+        column.append(head);
+        const content = el('div', 'day-content');
+        for (const userId of getUsers()) content.append(buildUserDay(userId, date, key, isToday));
+        column.append(content);
+        grid.append(column);
+        return column;
+      });
+      // El día actual recibe más espacio, sin crear un scroll horizontal.
+      grid.style.gridTemplateColumns = days.map(d => localDayKey(d) === todayKey ? 'minmax(0,1.28fr)' : 'minmax(0,1fr)').join(' ');
+      updateMobileNavigation(days);
+      applyMobileDay();
+    }
+    function updateMobileNavigation(days) {
+      const index = Math.max(0, Math.min(6, mobileDayIndex));
+      const date = days[index];
+      $('#mobileDayName').textContent = DAY_NAMES[date.getDay()].replace(/^./, c => c.toUpperCase());
+      $('#mobileDayDate').textContent = `${formatShortDate(date)} · ${date.getFullYear()}`;
+      $('#prevDay').disabled = index === 0;
+      $('#nextDay').disabled = index === 6;
+    }
+    function applyMobileDay() {
+      const columns = [...$('#weekGrid').children];
+      columns.forEach((column, index) => column.classList.toggle('mobile-active', index === mobileDayIndex));
+    }
+
+    function monthBounds(offset) {
+      const now = new Date();
+      const first = new Date(now.getFullYear(), now.getMonth() + offset, 1, 12);
+      const next = new Date(now.getFullYear(), now.getMonth() + offset + 1, 1, 12);
+      return { start: localDayKey(first), end: localDayKey(addDays(next, -1)), date: first };
+    }
+    function monthTotal(userId, offset) {
+      const { start, end } = monthBounds(offset);
+      return items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith('LOG#') && x.EarnedAmount !== undefined)
+        .filter(x => {
+          const key = x.SK.split('#')[1];
+          return key >= start && key <= end;
+        }).reduce((sum, x) => sum + (Number(x.EarnedAmount) || 0), 0);
+    }
+    function renderPopup(userId) {
+      activePopupUser = userId;
+      const today = getTodayKey();
+      const dayOff = getDayOff(userId, today);
+      $('#modalTitle').textContent = `Más misiones · ${userId}`;
+      $('#modalSubtitle').textContent = 'Actividades extra y adicionales';
+      const dayoffButton = $('#dayoffBtn');
+      dayoffButton.classList.toggle('is-active', dayOff);
+      dayoffButton.replaceChildren(icon(dayOff ? 'sunrise' : 'sun', 'icon'), el('span', '', dayOff ? 'Quitar día libre' : 'Día libre'));
+      dayoffButton.setAttribute('aria-pressed', String(dayOff));
+
+      const extras = getExtraGoals();
+      $('#extraCount').textContent = `${extras.length} pendientes`;
+      const extraRoot = $('#extraActivities'); extraRoot.replaceChildren();
+      if (!extras.length) extraRoot.append(el('div', 'modal-empty', 'No hay actividades extra pendientes.'));
+      for (const goal of extras) {
+        const button = buildModalActivity(goal, 'extra');
+        button.dataset.action = 'complete-extra';
+        button.dataset.userId = userId;
+        button.dataset.goalSk = goal.SK;
+        extraRoot.append(button);
+      }
+
+      const additionals = getGoalsForUser(userId, 'ADDITIONAL');
+      const additionalRoot = $('#additionalActivities'); additionalRoot.replaceChildren();
+      if (!additionals.length) additionalRoot.append(el('div', 'modal-empty', 'No hay actividades adicionales disponibles.'));
+      for (const goal of additionals) {
+        const button = buildModalActivity(goal, 'additional');
+        button.dataset.action = 'complete-additional';
+        button.dataset.userId = userId;
+        button.dataset.goalSk = goal.SK;
+        additionalRoot.append(button);
+      }
+
+      const previous = monthBounds(-1).date, current = monthBounds(0).date;
+      const totals = $('#totals'); totals.replaceChildren();
+      for (const [label, value] of [
+        [`${MONTHS[previous.getMonth()].replace(/^./, c => c.toUpperCase())} ${previous.getFullYear()}`, monthTotal(userId, -1)],
+        [`${MONTHS[current.getMonth()].replace(/^./, c => c.toUpperCase())} ${current.getFullYear()}`, monthTotal(userId, 0)]
+      ]) {
+        const card = el('div', 'total-card');
+        card.append(el('div', 'total-month', label), el('div', 'total-value', formatMoney(value)));
+        totals.append(card);
+      }
+      const quotaItem = items.find(x => x.PK === `USER#${userId}` && x.SK === 'CONFIG#SETTINGS');
+      const minExtra = Math.max(0, Number(quotaItem?.DailyQuota?.minExtra) || 0);
+      const extraDone = items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith(`LOG#${today}#`) && x.GoalSK?.startsWith('GOAL#EXTRA#')).length;
+      $('#quotaLine').textContent = `Mínimo extra diario configurado: ${minExtra} · realizadas hoy: ${extraDone}. El día libre no exige actividades extra.`;
+      $('#overlay').classList.add('open');
+      $('#overlay').setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      refreshIcons();
+      if (window.gsap) { try { gsap.fromTo('#modal', { y: 7, opacity: .92 }, { y: 0, opacity: 1, duration: .18, ease: 'power2.out' }); } catch (_) { } }
+    }
+    function buildModalActivity(goal, type) {
+      const button = el('button', `modal-activity ${type === 'extra' ? 'extra' : ''}`);
+      button.type = 'button';
+      const copy = el('span', 'modal-activity-copy');
+      copy.append(el('span', 'modal-activity-name', goal.Name || 'Actividad'));
+      copy.append(el('span', 'modal-activity-desc', goal.Description || ''));
+      button.append(copy, el('span', 'amount', formatMoney(goal.Amount ?? goal.Amounts?.onTime ?? 0)));
+      button.dataset.tooltip = `${goal.Description || ''}\nIncentivo: ${formatMoney(goal.Amount ?? goal.Amounts?.onTime ?? 0)}`.trim();
+      return button;
+    }
+    function closePopup() {
+      $('#overlay').classList.remove('open');
+      $('#overlay').setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      activePopupUser = null;
+      closeTooltip();
+      if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus();
+    }
+
+    // Las operaciones solo modifican `items` y devuelven el mensaje a mostrar; saveAction las persiste.
+    function completeGoal(userId, goalSk, dateKey) {
+      if (dateKey !== getTodayKey()) return;
+      const goal = items.find(x => x.PK === `USER#${userId}` && x.SK === goalSk && x.Status === 'ACTIVE');
+      if (!goal || getDayOff(userId, dateKey) || hasGoalLog(userId, dateKey, goal)) return;
+      let status = 'ON_TIME';
+      if (validTimeBlock(goal)) {
+        const now = currentMinutes(), start = minutesOfTime(goal.TimeBlock.start), end = minutesOfTime(goal.TimeBlock.end);
+        if (now < start) return timeUntilLabel(goal.TimeBlock.start);
+        status = now <= end ? 'ON_TIME' : 'OUT_OF_TIME';
+      }
+      const log = {
+        PK: `USER#${userId}`,
+        SK: `LOG#${dateKey}#${goalId(goal)}`,
+        GoalSK: goal.SK,
+        Name: goal.Name || 'Actividad',
+        Description: goal.Description || '',
+        Status: status,
+        EarnedAmount: amountFor(goal, status),
+        CompletedAt: localTimestamp()
+      };
+      items.push(log);
+      return status === 'ON_TIME' ? 'Actividad registrada a tiempo' : 'Actividad registrada fuera de horario';
+    }
+    function completeAdditional(userId, goalSk) {
+      const goal = items.find(x => x.PK === `USER#${userId}` && x.SK === goalSk && x.Status === 'ACTIVE');
+      if (!goal) return;
+      const dateKey = getTodayKey();
+      items.push({
+        PK: `USER#${userId}`,
+        SK: `LOG#${dateKey}#${goalId(goal)}#${randomSuffix()}`,
+        GoalSK: goal.SK,
+        Name: goal.Name || 'Actividad',
+        Description: goal.Description || '',
+        Status: 'ON_TIME',
+        EarnedAmount: Number(goal.Amount) || 0,
+        CompletedAt: localTimestamp()
+      });
+      return 'Actividad adicional registrada';
+    }
+    function completeExtra(userId, goalSk) {
+      const goal = items.find(x => x.PK === 'KANBAN#GLOBAL' && x.SK === goalSk && x.Status === 'PENDING');
+      if (!goal) return;
+      const dateKey = getTodayKey();
+      // El pool es global: completar cambia su estado para todos los usuarios.
+      goal.Status = 'DONE';
+      items.push({
+        PK: `USER#${userId}`,
+        SK: `LOG#${dateKey}#${goalId(goal)}`,
+        GoalSK: goal.SK,
+        Name: goal.Name || 'Actividad extra',
+        Description: goal.Description || '',
+        Status: 'ON_TIME',
+        EarnedAmount: Number(goal.Amount) || 0,
+        CompletedAt: localTimestamp()
+      });
+      return 'Actividad extra completada para todo el equipo';
+    }
+    function deleteLog(userId, logSk) {
+      const index = items.findIndex(x => x.PK === `USER#${userId}` && x.SK === logSk);
+      if (index < 0) return;
+      const log = items[index];
+      if (!log.SK.startsWith(`LOG#${getTodayKey()}#`) || !log.GoalSK) return;
+      const extra = log.GoalSK.startsWith('GOAL#EXTRA#');
+      items.splice(index, 1);
+      if (extra) {
+        const goal = items.find(x => x.PK === 'KANBAN#GLOBAL' && x.SK === log.GoalSK);
+        if (goal) goal.Status = 'PENDING';
+      }
+      return extra ? 'Extra devuelta al pool global' : 'Registro eliminado';
+    }
+    function setDayOff(userId, dateKey, enabled) {
+      if (dateKey !== getTodayKey()) return;
+      const index = items.findIndex(x => x.PK === `USER#${userId}` && x.SK === `LOG#${dateKey}#DAY_OFF`);
+      if (enabled && index < 0) {
+        items.push({ PK: `USER#${userId}`, SK: `LOG#${dateKey}#DAY_OFF`, Status: 'DAY_OFF', CreatedAt: localTimestamp() });
+        return 'Día libre activado';
+      }
+      if (!enabled && index >= 0) {
+        items.splice(index, 1);
+        return 'Día libre desactivado';
+      }
+    }
+    function toggleDayOff() {
+      if (handleDayChange()) return;
+      const userId = activePopupUser; if (!userId) return;
+      const dateKey = getTodayKey();
+      const enable = !getDayOff(userId, dateKey); // La intención es la que el usuario vio en pantalla.
+      saveAction(() => setDayOff(userId, dateKey, enable));
+    }
+
+    function renderAll() {
+      const workspace = $('#workspace');
+      const scrollTop = workspace.scrollTop;
+      closeTooltip();
+      const today = getTodayKey();
+      //$('#headerDate').textContent = formatLongDate(localDate(today)).replace(/^./, c => c.toUpperCase());
+      renderStatusStrip();
+      renderWeek();
+      refreshIcons();
+      workspace.scrollTop = scrollTop;
+    }
+    function showToast(message, kind = '') {
+      const toast = $('#toast'); toast.textContent = message;
+      toast.classList.toggle('is-error', kind === 'error');
+      toast.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), kind === 'error' ? 9000 : 2100);
+    }
+
+    /* ---------- Guardado y sincronización ---------- */
+    const isPermissionError = error => [error?.name, error?.cause?.name].some(name => name === 'NotAllowedError' || name === 'SecurityError');
+    function describeError(error) {
+      if (error instanceof DataError) return error.message;
+      if (error?.name === 'NotFoundError') return 'La carpeta de datos o uno de sus archivos ya no existe. Configura nuevamente la carpeta.';
+      if (isPermissionError(error)) return 'El navegador no autorizó el acceso a la carpeta de datos.';
+      return `Error inesperado (${error?.name}: ${error?.message}).`;
+    }
+    function reportRuntimeError(error, prefix) {
+      console.error(error);
+      if (isPermissionError(error)) requireAccess(`${prefix} `);
+      else if (error.unrestored?.length) showInitError(error, dataDir, 'Revisa los archivos de datos');
+      else showToast(`${prefix} ${describeError(error)}`, 'error');
+    }
+    function scheduleFxForEvent(event) {
+      if (!event) return;
+      const config = getFxSettings(event.userId);
+      if (!config) return;
+
+      if (event.activityCompleted && config.goodMorning) {
+        const { cutoff, delayMs } = config.goodMorning;
+        setTimeout(() => {
+          if (getTodayKey() !== event.dateKey || currentMinutes() >= cutoff) return;
+          FxRuntime.launchGoodMorning(event.dateKey);
+        }, delayMs);
+      }
+
+      if (!event.dayCompleted || !config.dayCompleted) return;
+      const dayConfig = config.dayCompleted;
+      setTimeout(() => {
+        if (dayConfig.streak) {
+          const streak = getTeamStreakThroughYesterday();
+          for (let cadence = 1; cadence <= 3; cadence++) {
+            setTimeout(() => FxRuntime.playPreset(dayConfig.streak.cadence.id, cadence), (cadence - 1) * dayConfig.streak.offsetMs);
+          }
+          const finale = dayConfig.streak.milestones[streak];
+          if (finale) {
+            setTimeout(() => FxRuntime.playPreset(finale.id, finale.repetitions), 3 * dayConfig.streak.offsetMs);
+          }
+          return;
+        }
+        if (dayConfig.baseFxRandom.length) {
+          const selected = dayConfig.baseFxRandom[Math.floor(Math.random() * dayConfig.baseFxRandom.length)];
+          FxRuntime.playPreset(selected.id, selected.repetitions);
+        }
+      }, dayConfig.delayMs);
+    }
+    // La interfaz solo cambia cuando la escritura terminó correctamente.
+    async function saveAction(mutate, completionUserId = null) {
+      if (saving) { showToast('Espera: todavía hay un guardado en curso.'); return; }
+      saving = true;
+      document.body.classList.add('is-saving');
+      try {
+        if (!await ensureAccess(dataDir)) { requireAccess('El cambio no se guardó. '); return; }
+        const { result: transactionResult } = await runTransaction(null, () => {
+          runCatchUp(CATCH_UP_DAYS);
+          const dateKey = getTodayKey();
+          const beforeCount = completionUserId ? completedActivityLogCount(completionUserId, dateKey) : 0;
+          const wasDayComplete = completionUserId ? isPersonalDayComplete(completionUserId, dateKey) : false;
+          const message = mutate();
+          const activityCompleted = Boolean(completionUserId)
+            && completedActivityLogCount(completionUserId, dateKey) > beforeCount;
+          const dayCompleted = activityCompleted && !wasDayComplete && isPersonalDayComplete(completionUserId, dateKey);
+          return {
+            message,
+            fxEvent: activityCompleted ? { userId: completionUserId, dateKey, activityCompleted, dayCompleted } : null
+          };
+        });
+        renderAll();
+        if (activePopupUser) renderPopup(activePopupUser);
+        scheduleFxForEvent(transactionResult?.fxEvent);
+        const message = transactionResult?.message;
+        if (message) showToast(message);
+      } catch (error) {
+        reportRuntimeError(error, 'El cambio no se guardó.');
+      } finally {
+        saving = false;
+        document.body.classList.remove('is-saving');
+      }
+    }
+    async function syncFromDisk() {
+      try {
+        if (!await hasAccess(dataDir)) { requireAccess(); return; }
+        const { changed } = await runTransaction(null, () => runCatchUp(CATCH_UP_DAYS));
+        if (!changed || $('#app').hidden) return;
+        renderAll();
+        if (activePopupUser) renderPopup(activePopupUser);
+        scheduleBoundaryRefresh();
+      } catch (error) {
+        reportRuntimeError(error, 'No se pudieron actualizar los datos.');
+      }
+    }
+    // Repinta lo que depende de la hora y vuelve a leer la carpeta (incluye el cierre de ayer).
+    function refresh() {
+      if (!ready || $('#app').hidden) return;
+      handleDayChange();
+      renderAll();
+      scheduleBoundaryRefresh();
+      syncFromDisk();
+    }
+
+    function showTooltip(target) {
+      if (!target?.dataset?.tooltip) return;
+      const tooltip = $('#tooltip');
+      tooltip.textContent = target.dataset.tooltip;
+      tooltip.classList.add('visible');
+      const rect = target.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      let left = rect.left + (rect.width - tipRect.width) / 2;
+      left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+      let top = rect.top - tipRect.height - 9;
+      if (top < 10) top = Math.min(window.innerHeight - tipRect.height - 10, rect.bottom + 9);
+      tooltip.style.left = `${left}px`; tooltip.style.top = `${Math.max(10, top)}px`;
+    }
+    function closeTooltip() {
+      clearTimeout(tooltipTimer);
+      $('#tooltip').classList.remove('visible');
+    }
+    function cancelLongPress() {
+      if (longPress?.timer) clearTimeout(longPress.timer);
+      longPress = null;
+    }
+    function handlePointerDown(event) {
+      const target = event.target.closest('[data-tooltip]');
+      if (!target || event.pointerType !== 'touch') return;
+      cancelLongPress();
+      longPress = { target, pointerId: event.pointerId, x: event.clientX, y: event.clientY, fired: false, timer: 0 };
+      longPress.timer = setTimeout(() => {
+        if (!longPress) return;
+        longPress.fired = true; suppressClickUntil = Date.now() + 850;
+        showTooltip(target);
+      }, 520);
+    }
+    function handlePointerMove(event) {
+      if (!longPress || event.pointerId !== longPress.pointerId) return;
+      if (Math.hypot(event.clientX - longPress.x, event.clientY - longPress.y) > 10) {
+        cancelLongPress(); closeTooltip();
+      }
+    }
+    function handlePointerEnd(event) {
+      if (!longPress || (event.pointerId !== undefined && event.pointerId !== longPress.pointerId)) return;
+      if (longPress.fired) suppressClickUntil = Date.now() + 850;
+      cancelLongPress();
+    }
+    function setupTooltips() {
+      document.addEventListener('pointerover', event => {
+        if (event.pointerType === 'touch') return;
+        const target = event.target.closest('[data-tooltip]');
+        if (target) showTooltip(target);
+      });
+      document.addEventListener('pointerout', event => {
+        const target = event.target.closest('[data-tooltip]');
+        if (target && !target.contains(event.relatedTarget)) closeTooltip();
+      });
+      document.addEventListener('focusin', event => {
+        const target = event.target.closest('[data-tooltip]');
+        if (target) showTooltip(target);
+      });
+      document.addEventListener('focusout', event => {
+        if (event.target.closest('[data-tooltip]')) closeTooltip();
+      });
+      document.addEventListener('pointerdown', handlePointerDown, { passive: true });
+      document.addEventListener('pointermove', handlePointerMove, { passive: true });
+      document.addEventListener('pointerup', handlePointerEnd, { passive: true });
+      document.addEventListener('pointercancel', event => { handlePointerEnd(event); closeTooltip(); }, { passive: true });
+      document.addEventListener('contextmenu', event => {
+        if (event.target.closest('[data-tooltip]')) event.preventDefault();
+      });
+      document.addEventListener('click', event => {
+        if (Date.now() < suppressClickUntil) {
+          event.preventDefault(); event.stopImmediatePropagation(); closeTooltip(); return;
+        }
+      }, true);
+      window.addEventListener('scroll', () => { cancelLongPress(); closeTooltip(); }, true);
+      window.addEventListener('resize', closeTooltip);
+    }
+
+    function setupRainbowEffect() {
+      let angle = 0, currentSpeed = 2, boostVelocity = 0;
+      let hovered = null, lastX = null, lastY = null;
+
+      document.addEventListener('pointerover', event => {
+        if (event.pointerType !== 'mouse') return;
+        const button = event.target.closest('.activity-btn.is-rainbow');
+        if (!button || button === hovered || button.contains(event.relatedTarget)) return;
+        hovered = button; lastX = event.clientX; lastY = event.clientY; boostVelocity += 8;
+      });
+      document.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse' || !hovered) return;
+        const dx = event.clientX - lastX, dy = event.clientY - lastY;
+        boostVelocity = Math.min(boostVelocity + Math.hypot(dx, dy) * .15, 12);
+        lastX = event.clientX; lastY = event.clientY;
+      });
+      document.addEventListener('pointerout', event => {
+        if (event.pointerType !== 'mouse' || !hovered) return;
+        if (!hovered.contains(event.relatedTarget)) {
+          hovered = null; lastX = lastY = null;
+        }
+      });
+
+      function animate() {
+        boostVelocity *= .93;
+        if (boostVelocity < .05) boostVelocity = 0;
+        const targetSpeed = hovered ? 4 : 2;
+        currentSpeed += (targetSpeed - currentSpeed) * .1;
+        angle = (angle + currentSpeed + boostVelocity) % 360;
+        document.querySelectorAll('.activity-btn.is-rainbow')
+          .forEach(button => button.style.setProperty('--angle', `${angle}deg`));
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function handleActions(event) {
+      if ($('#app').hidden) return;
+      if (handleDayChange()) return;
+      const target = event.target.closest('[data-action]');
+      if (!target) return;
+      const { action, userId, goalSk, dateKey, logSk } = target.dataset;
+      if (action === 'open-more') {
+        lastFocusedElement = target;
+        renderPopup(userId);
+        syncFromDisk();
+      } else if (action === 'complete-goal') {
+        saveAction(() => completeGoal(userId, goalSk, dateKey), userId);
+      } else if (action === 'complete-additional') {
+        saveAction(() => completeAdditional(userId, goalSk), userId);
+      } else if (action === 'complete-extra') {
+        saveAction(() => completeExtra(userId, goalSk), userId);
+      } else if (action === 'delete-log') {
+        event.stopPropagation(); saveAction(() => deleteLog(userId, logSk));
+      }
+    }
+
+    function setupMobileSwipe() {
+      let start = null;
+      const root = $('#weekScroll');
+      root.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch' || event.target.closest('button')) { start = null; return; }
+        start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      }, { passive: true });
+      root.addEventListener('pointerup', event => {
+        if (!start || event.pointerId !== start.id) return;
+        const dx = event.clientX - start.x, dy = event.clientY - start.y;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          const next = Math.max(0, Math.min(6, mobileDayIndex + (dx < 0 ? 1 : -1)));
+          if (next !== mobileDayIndex) { mobileDayIndex = next; applyMobileDay(); updateMobileNavigation(buildWeekDates()); }
+        }
+        start = null;
+      }, { passive: true });
+      root.addEventListener('pointercancel', () => { start = null; }, { passive: true });
+    }
+    function scheduleBoundaryRefresh() {
+      clearTimeout(boundaryTimer);
+      const now = new Date(), today = getTodayKey(), current = currentMinutes();
+      const boundaries = [];
+      for (const userId of getUsers()) {
+        for (const goal of getGoalsForUser(userId, 'WEEKLY')) {
+          if (!validTimeBlock(goal) || !scheduledOn(goal, localDate(today))) continue;
+          for (const part of ['start', 'end']) {
+            const min = minutesOfTime(goal.TimeBlock[part]);
+            if (min > current) {
+              const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(min / 60), min % 60, 0, 0);
+              boundaries.push(target.getTime() - now.getTime() + 120);
+            }
+          }
+        }
+      }
+      if (boundaries.length) {
+        boundaryTimer = setTimeout(refresh, Math.min(...boundaries));
+      }
+    }
+    function handleDayChange() {
+      const today = getTodayKey();
+      if (today !== lastKnownToday) {
+        lastKnownToday = today;
+        mobileDayIndex = localDate(today).getDay();
+        renderAll(); // El cambio de día solo vuelve a dibujar; no genera logs por un clic.
+        return true;
+      }
+      return false;
+    }
+
+    /* ---------- Inicialización ----------
+       Carpeta y permisos → cargar → validar → cerrar el día anterior → completar → renderizar. */
+    function showGate(title, message, actions = []) {
+      closePopup();
+      $('#app').hidden = true;
+      $('#gate').hidden = false;
+      $('#gateTitle').textContent = title;
+      $('#gateMessage').textContent = message;
+      [$('#gatePrimary'), $('#gateSecondary')].forEach((button, index) => {
+        const action = actions[index];
+        button.hidden = !action;
+        button.textContent = action ? action.label : '';
+        button.onclick = action ? action.run : null;
+      });
+    }
+    function showInitError(error, dir, title = 'No se pudo inicializar') {
+      console.error(error);
+      showGate(title, describeError(error), [
+        { label: 'Reintentar', run: () => grantAndStart(dir) },
+        { label: CONFIGURE_LABEL, run: configureFolder }
+      ]);
+    }
+    function requireAccess(detail = '') {
+      const dir = dataDir;
+      showGate('Autoriza el acceso a la carpeta',
+        `${detail}Confirma el acceso de lectura y escritura a «${dir.name}».`, [
+        { label: 'Permitir acceso', run: () => grantAndStart(dir) },
+        { label: CONFIGURE_LABEL, run: configureFolder }
+      ]);
+    }
+    async function grantAndStart(dir) {
+      try {
+        if (!await ensureAccess(dir)) throw new DataError(`No se otorgó permiso de lectura y escritura sobre «${dir.name}».`);
+      } catch (error) {
+        showInitError(error, dir);
+        return;
+      }
+      await startWith(dir);
+    }
+    async function configureFolder() {
+      if (picking || saving) return;
+      picking = true;
+      let dir;
+      try {
+        dir = await window.showDirectoryPicker({ id: 'incentives-data', mode: 'readwrite' });
+        if (!await ensureAccess(dir)) throw new DataError(`No se otorgó permiso de lectura y escritura sobre «${dir.name}».`);
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error(error);
+          showToast(describeError(error), 'error');
+        }
+        return;
+      } finally { picking = false; }
+      await startWith(dir);
+    }
+    async function startWith(dir) {
+      const blocking = $('#app').hidden;
+      if (blocking) showGate('Cargando datos…', `Leyendo los archivos de «${dir.name}».`);
+      saving = true;
+      try {
+        await runTransaction(dir, () => runCatchUp(CATCH_UP_DAYS));
+      } catch (error) {
+        if (blocking) showInitError(error, dir);
+        else {
+          console.error(error);
+          showToast(`Se mantiene la carpeta actual. ${describeError(error)}`, 'error');
+        }
+        return;
+      } finally { saving = false; }
+      let remembered = true;
+      try { await storeHandle(dir); }
+      catch (error) { console.error(error); remembered = false; }
+      enterApp();
+      if (!remembered) showToast('No se pudo recordar la carpeta; se pedirá de nuevo en la próxima sesión.', 'error');
+    }
+    function enterApp() {
+      $('#gate').hidden = true;
+      $('#app').hidden = false;
+      $('#folderName').textContent = `Carpeta: ${dataDir.name}`;
+      if (!ready) {
+        ready = true;
+        lastKnownToday = getTodayKey();
+        mobileDayIndex = localDate(lastKnownToday).getDay();
+        bindAppEvents();
+      }
+      renderAll();
+      scheduleBoundaryRefresh();
+    }
+    function bindAppEvents() {
+      setupTooltips();
+      setupRainbowEffect();
+      setupMobileSwipe();
+      document.addEventListener('click', handleActions);
+      $('#configureBtn').addEventListener('click', configureFolder);
+      $('#closeModal').addEventListener('click', closePopup);
+      $('#dayoffBtn').addEventListener('click', toggleDayOff);
+      $('#overlay').addEventListener('click', event => { if (event.target === $('#overlay')) closePopup(); });
+      $('#prevDay').addEventListener('click', () => { mobileDayIndex = Math.max(0, mobileDayIndex - 1); applyMobileDay(); updateMobileNavigation(buildWeekDates()); });
+      $('#nextDay').addEventListener('click', () => { mobileDayIndex = Math.min(6, mobileDayIndex + 1); applyMobileDay(); updateMobileNavigation(buildWeekDates()); });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && $('#overlay').classList.contains('open')) closePopup();
+      });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+      window.addEventListener('focus', refresh);
+      setInterval(refresh, 300000);
+    }
+    async function boot() {
+      if (!window.isSecureContext || typeof window.showDirectoryPicker !== 'function') {
+        const reason = !window.isSecureContext
+          ? 'La página no está en un contexto seguro (usa HTTPS o http://localhost).'
+          : 'Este navegador no admite showDirectoryPicker() (usa Chrome o Edge).';
+        showGate('No se puede inicializar', `${reason} La aplicación no puede cargar sus datos mediante este mecanismo.`);
+        return;
+      }
+      try {
+        const dir = await readStoredHandle();
+        if (!dir) {
+          showGate('Configura la carpeta de datos',
+            `Selecciona la carpeta incentives-data (la que contiene ${GOAL_FILE}).`,
+            [{ label: CONFIGURE_LABEL, run: configureFolder }]);
+          return;
+        }
+        dataDir = dir;
+        if (await hasAccess(dir)) await startWith(dir);
+        else requireAccess(); // requestPermission() exige un clic del usuario.
+      } catch (error) {
+        console.error(error);
+        showGate('No se pudo recuperar la carpeta', describeError(error), [{ label: CONFIGURE_LABEL, run: configureFolder }]);
+      }
+    }
+    boot();
+    window.addEventListener('load', refreshIcons, { once: true });
+  </script>
+</body>
+
+</html>

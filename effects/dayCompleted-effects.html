@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day completed Fireworks Lab · Incentives Management</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-panel: rgba(13, 20, 36, 0.82);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(125, 211, 252, 0.45);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #fbbf24;
+      --success: #34d399;
+      --danger: #f87171;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background: radial-gradient(circle at 50% 0%, #10192e 0%, #070b14 55%, #04060c 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 48px;
+    }
+
+    /* Capas de renderizado fijas a pantalla completa */
+    .stage-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    #canvas-2d {
+      z-index: 41;
+    }
+
+    #canvas-fwjs {
+      z-index: 42;
+    }
+
+    #canvas-webgl {
+      z-index: 43;
+    }
+
+    #canvas-three {
+      z-index: 44;
+    }
+
+    #css-stage {
+      z-index: 45;
+      overflow: hidden;
+    }
+
+    #ambient-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 39;
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+      mix-blend-mode: screen;
+    }
+
+    /* Toast de salario emocional */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Contenedor principal */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 0;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding: 20px 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(14px);
+    }
+
+    .title-group h1 {
+      font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 100ms ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-hover);
+      background: rgba(51, 65, 85, 0.82);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      border-color: var(--success);
+      color: #a7f3d0;
+      background: rgba(6, 78, 59, 0.45);
+    }
+
+    .pill-btn.muted {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.35);
+    }
+
+    /* Barra de Audio */
+    .audio-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(14px);
+    }
+
+    .audio-panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .audio-panel-header h2 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .audio-panel-header span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .audio-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .snd-btn {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(14, 116, 144, 0.22);
+      color: #e0f2fe;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .snd-btn:hover {
+      background: rgba(14, 165, 233, 0.32);
+      border-color: rgba(125, 211, 252, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .snd-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .snd-btn.combo {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(180, 83, 9, 0.28);
+      color: #fef3c7;
+    }
+
+    /* Secciones por tecnología */
+    .tech-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(14px);
+    }
+
+    .tech-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .tech-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tech-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .tech-badge.gold {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .tech-badge.green {
+      background: rgba(52, 211, 153, 0.14);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .tech-badge.purple {
+      background: rgba(192, 132, 252, 0.14);
+      color: #d8b4fe;
+      border-color: rgba(192, 132, 252, 0.3);
+    }
+
+    .tech-badge.rose {
+      background: rgba(251, 113, 133, 0.14);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.3);
+    }
+
+    .tech-header h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .tech-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 10px;
+    }
+
+    .fx-btn {
+      appearance: none;
+      text-align: left;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fx-btn:hover {
+      border-color: rgba(125, 211, 252, 0.5);
+      background: rgba(30, 41, 59, 0.88);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .fx-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .fx-name {
+      font-size: 0.86rem;
+      font-weight: 650;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .fx-num {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .fx-desc {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* CSS Puro: partículas y keyframes */
+    .css-rocket {
+      position: fixed;
+      width: 4px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(to top, rgba(255, 255, 255, 0), var(--c, #fff));
+      box-shadow: 0 0 12px var(--c, #fff);
+      transform-origin: center;
+      animation: cssRocketUp var(--dur, 650ms) cubic-bezier(.18, .78, .32, 1) forwards;
+    }
+
+    @keyframes cssRocketUp {
+      0% {
+        transform: translate(-50%, 0) scaleY(1);
+        opacity: 0.95;
+      }
+
+      85% {
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(-50%, var(--rise, -340px)) scaleY(0.35);
+        opacity: 0;
+      }
+    }
+
+    .css-spark {
+      position: fixed;
+      width: var(--sz, 6px);
+      height: var(--sz, 6px);
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, var(--c, #fbbf24) 45%, transparent 100%);
+      box-shadow: 0 0 10px var(--c, #fbbf24), 0 0 22px var(--c, #fbbf24);
+      animation: cssBurst var(--dur, 1200ms) cubic-bezier(.12, .64, .28, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    .css-spark.trail {
+      width: 3px;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(to top, transparent, var(--c, #fbbf24) 70%, #fff);
+    }
+
+    @keyframes cssBurst {
+      0% {
+        transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
+        opacity: 1;
+      }
+
+      65% {
+        opacity: 0.9;
+      }
+
+      100% {
+        transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.15);
+        opacity: 0;
+      }
+    }
+
+    .css-ring-wave {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--c, #38bdf8);
+      box-shadow: 0 0 18px var(--c, #38bdf8);
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: cssRingExpand var(--dur, 900ms) cubic-bezier(.16, .84, .44, 1) forwards;
+    }
+
+    @keyframes cssRingExpand {
+      0% {
+        transform: translate(-50%, -50%) scale(0.2);
+        opacity: 0.95;
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(var(--sc, 16));
+        opacity: 0;
+      }
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 12px;
+      padding: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 14px 12px 0;
+      }
+
+      header,
+      .audio-panel,
+      .tech-section {
+        padding: 14px;
+      }
+
+      .btn-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Capas visuales independientes por tecnología -->
+  <div id="ambient-flash"></div>
+  <canvas id="canvas-2d" class="stage-layer"></canvas>
+  <canvas id="canvas-fwjs" class="stage-layer"></canvas>
+  <canvas id="canvas-webgl" class="stage-layer"></canvas>
+  <canvas id="canvas-three" class="stage-layer"></canvas>
+  <div id="css-stage" class="stage-layer"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <header>
+      <div class="title-group">
+        <h1>Fireworks Lab — 5 Tecnologías</h1>
+        <p>50 presets suaves, orgánicos y realistas para salario emocional (<em>Incentive Management</em>) + Web Audio
+          API sintetizado.</p>
+      </div>
+      <div class="controls-bar">
+        <button id="toggle-sound" class="pill-btn active" type="button">🔊 Sonido: ON</button>
+        <button id="toggle-flash" class="pill-btn active" type="button">✨ Flash ambiental: ON</button>
+        <button id="clear-all" class="pill-btn" type="button">🧹 Limpiar</button>
+      </div>
+    </header>
+
+    <!-- Panel de pruebas de sonido Web Audio API -->
+    <section class="audio-panel" aria-label="Pruebas de sonido Web Audio API">
+      <div class="audio-panel-header">
+        <h2>Pruebas de Sonido (Web Audio API · Ruido filtrado, 0 archivos)</h2>
+        <span>Requiere clic del usuario · Totalmente sintetizado en tiempo real</span>
+      </div>
+      <div class="audio-buttons">
+        <button class="snd-btn" type="button" data-snd="whoosh">1. Whoosh (ascenso)</button>
+        <button class="snd-btn" type="button" data-snd="boom-soft">2. Boom suave</button>
+        <button class="snd-btn" type="button" data-snd="boom-deep">3. Boom grave profundo</button>
+        <button class="snd-btn" type="button" data-snd="crackle-fine">4. Crackle fino</button>
+        <button class="snd-btn" type="button" data-snd="crackle-dense">5. Crackle múltiple</button>
+        <button class="snd-btn combo" type="button" data-snd="combo">▶ Combo completo (Whoosh → Boom → Crackle)</button>
+      </div>
+    </section>
+
+    <!-- Contenedor dinámico para las 5 tecnologías (10 botones c/u) -->
+    <div id="sections-root"></div>
+
+    <footer>
+      Canvas 2D · fireworks-js (CDN con fallback nativo) · WebGL Nativo (GLSL) · Three.js (CDN con fallback WebGL) · CSS
+      Puro — Un solo archivo HTML autónomo.
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 0. ESTADO GLOBAL, UTILIDADES Y FEEDBACK
+      // =========================================================================
+      const state = {
+        soundEnabled: true,
+        flashEnabled: true,
+        reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      const flashEl = document.getElementById('ambient-flash');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      let flashTimer = null;
+
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function triggerAmbientFlash(hue, intensity = 0.14) {
+        if (!state.flashEnabled || state.reducedMotion) return;
+        flashEl.style.background = `radial-gradient(circle at 50% 32%, hsla(${hue}, 90%, 68%, ${intensity}), transparent 62%)`;
+        flashEl.style.opacity = '1';
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => { flashEl.style.opacity = '0'; }, 95);
+      }
+
+      function haptic(pattern = 18) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (_) { }
+        }
+      }
+
+      // =========================================================================
+      // 1. MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API)
+      // =========================================================================
+      const AudioEngine = (() => {
+        let ctx = null;
+        let noiseBuffer = null;
+
+        function ensure() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === 'suspended') ctx.resume();
+          if (!noiseBuffer) {
+            const len = ctx.sampleRate * 2;
+            noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          }
+          return ctx;
+        }
+
+        function whoosh(dur = 0.65, gainPeak = 0.14) {
+          if (!state.soundEnabled) return;
+          const c = ensure(); if (!c) return;
+          const now = c.currentTime;
+          const src = c.createBufferSource();
+          src.buffer = noiseBuffer;
+
+          const filter = c.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.setValueAtTime(2.6, now);
+          filter.frequency.setValueAtTime(340, now);
+          filter.frequency.exponentialRampToValueAtTime(1650, now + dur * 0.65);
+          filter.frequency.exponentialRampToValueAtTime(520, now + dur);
+
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + dur * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          src.connect(filter).connect(gain).connect(c.destination);
+          src.start(now);
+          src.stop(now + dur + 0.05);
+        }
+
+        function boom(deep = false, gainPeak = 0.34) {
+          if (!state.soundEnabled) return;
+          const c = ensure(); if (!c) return;
+          const now = c.currentTime;
+          const dur = deep ? 1.15 : 0.72;
+
+          // Golpe grave (oscilador)
+          const osc = c.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(deep ? 105 : 138, now);
+          osc.frequency.exponentialRampToValueAtTime(deep ? 28 : 40, now + (deep ? 0.55 : 0.32));
+
+          const oscGain = c.createGain();
+          oscGain.gain.setValueAtTime(0.001, now);
+          oscGain.gain.linearRampToValueAtTime(gainPeak, now + 0.014);
+          oscGain.gain.exponentialRampToValueAtTime(0.0001, now + (deep ? 0.75 : 0.48));
+          osc.connect(oscGain).connect(c.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+
+          // Cola de aire (ruido pasa-bajos)
+          const src = c.createBufferSource();
+          src.buffer = noiseBuffer;
+          const filter = c.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(deep ? 420 : 680, now);
+          filter.frequency.exponentialRampToValueAtTime(95, now + dur);
+
+          const nGain = c.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.linearRampToValueAtTime(gainPeak * 0.72, now + 0.02);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          src.connect(filter).connect(nGain).connect(c.destination);
+          src.start(now);
+          src.stop(now + dur + 0.05);
+        }
+
+        function crackle(count = 14, spread = 0.55, gainScale = 0.14) {
+          if (!state.soundEnabled) return;
+          const c = ensure(); if (!c) return;
+          const base = c.currentTime;
+          for (let i = 0; i < count; i++) {
+            const t = base + Math.random() * spread;
+            const dur = 0.028 + Math.random() * 0.045;
+            const src = c.createBufferSource();
+            src.buffer = noiseBuffer;
+
+            const filter = c.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(2200 + Math.random() * 3400, t);
+
+            const gain = c.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(gainScale * (0.45 + Math.random() * 0.65), t + 0.003);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+            src.connect(filter).connect(gain).connect(c.destination);
+            src.start(t);
+            src.stop(t + dur + 0.01);
+          }
+        }
+
+        return { whoosh, boom, crackle };
+      })();
+
+      // =========================================================================
+      // 2. RESIZE COORDINADO DE TODOS LOS CANVASES
+      // =========================================================================
+      const c2d = document.getElementById('canvas-2d');
+      const cFwjs = document.getElementById('canvas-fwjs');
+      const cWebGL = document.getElementById('canvas-webgl');
+      const cThree = document.getElementById('canvas-three');
+      const cssStage = document.getElementById('css-stage');
+
+      const ctx2d = c2d.getContext('2d');
+      const ctxFwjs = cFwjs.getContext('2d');
+
+      function resizeCanvases() {
+        state.w = window.innerWidth;
+        state.h = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        [c2d, cFwjs].forEach(c => {
+          c.width = Math.floor(state.w * state.dpr);
+          c.height = Math.floor(state.h * state.dpr);
+          const cx = c.getContext('2d');
+          cx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        });
+
+        cWebGL.width = Math.floor(state.w * state.dpr);
+        cWebGL.height = Math.floor(state.h * state.dpr);
+        if (WebGLEngine && WebGLEngine.resize) WebGLEngine.resize();
+
+        cThree.width = Math.floor(state.w * state.dpr);
+        cThree.height = Math.floor(state.h * state.dpr);
+        if (ThreeEngine && ThreeEngine.resize) ThreeEngine.resize();
+      }
+      window.addEventListener('resize', resizeCanvases);
+
+      // =========================================================================
+      // 3. TECNOLOGÍA 1: CANVAS 2D + MOTOR DE PARTÍCULAS PROPIO (OBJECT POOL)
+      // =========================================================================
+      const Canvas2DEngine = (() => {
+        const particles = [];
+        const rockets = [];
+        let rafId = null;
+        let lastTime = 0;
+
+        function spawnBurst(x, y, opts) {
+          const {
+            hue = 42,
+            hueSpread = 22,
+            count = 90,
+            shape = 'sphere',
+            speed = 240,
+            friction = 0.968,
+            gravity = 165,
+            life = 1.55,
+            twinkle = false,
+            crackle = false,
+            size = 2.4
+          } = opts;
+
+          AudioEngine.boom(shape === 'willow' || shape === 'brocade', 0.28);
+          if (crackle) setTimeout(() => AudioEngine.crackle(16, 0.55, 0.11), 260);
+          triggerAmbientFlash(hue, 0.12);
+
+          for (let i = 0; i < count; i++) {
+            let angle, spd;
+            if (shape === 'ring') {
+              angle = (Math.PI * 2 * i) / count;
+              spd = speed * rand(0.92, 1.04);
+            } else if (shape === 'double-ring') {
+              const inner = i < count * 0.4;
+              angle = (Math.PI * 2 * i) / (inner ? count * 0.4 : count * 0.6);
+              spd = speed * (inner ? rand(0.48, 0.56) : rand(0.95, 1.08));
+            } else if (shape === 'palm') {
+              angle = rand(0, Math.PI * 2);
+              spd = speed * rand(0.35, 1.05);
+            } else if (shape === 'heart') {
+              const t = (Math.PI * 2 * i) / count;
+              const hx = 16 * Math.pow(Math.sin(t), 3);
+              const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+              angle = Math.atan2(hy, hx);
+              spd = (Math.hypot(hx, hy) / 16) * speed * rand(0.92, 1.06);
+            } else if (shape === 'star') {
+              const t = (Math.PI * 2 * i) / count;
+              const r = 0.52 + 0.48 * Math.pow(Math.abs(Math.cos(2.5 * t)), 1.6);
+              angle = t;
+              spd = speed * r * rand(0.92, 1.05);
+            } else if (shape === 'willow') {
+              angle = rand(0, Math.PI * 2);
+              spd = speed * Math.pow(Math.random(), 0.45);
+            } else {
+              angle = rand(0, Math.PI * 2);
+              spd = speed * Math.pow(Math.random(), 0.52);
+            }
+
+            particles.push({
+              x, y,
+              px: x, py: y,
+              vx: Math.cos(angle) * spd,
+              vy: Math.sin(angle) * spd,
+              hue: (hue + rand(-hueSpread, hueSpread) + 360) % 360,
+              life: life * rand(0.75, 1.22),
+              maxLife: life * 1.15,
+              friction: friction * rand(0.996, 1.004),
+              gravity,
+              twinkle,
+              crackle: crackle && Math.random() < 0.22,
+              size: size * rand(0.75, 1.28),
+              fade: rand(0.85, 1.15)
+            });
+          }
+          startLoop();
+        }
+
+        function launch(opts) {
+          const startX = opts.x ?? rand(state.w * 0.2, state.w * 0.8);
+          const targetY = opts.targetY ?? rand(state.h * 0.16, state.h * 0.42);
+          const count = opts.rockets ?? 1;
+
+          for (let r = 0; r < count; r++) {
+            const rx = count === 1 ? startX : clamp(startX + (r - (count - 1) / 2) * rand(85, 145), state.w * 0.12, state.w * 0.88);
+            const ry = targetY + rand(-36, 36);
+            const delay = r * (opts.stagger ?? 190);
+            setTimeout(() => {
+              AudioEngine.whoosh(0.55, 0.11);
+              rockets.push({
+                x: rx,
+                y: state.h + 10,
+                px: rx,
+                py: state.h + 10,
+                vx: rand(-28, 28),
+                vy: -Math.sqrt(Math.max(120, 2 * 430 * (state.h - ry))),
+                targetY: ry,
+                hue: (opts.hue + rand(-18, 18) + 360) % 360,
+                opts
+              });
+              startLoop();
+            }, delay);
+          }
+        }
+
+        function loop(ts) {
+          const dt = Math.min((ts - lastTime) / 1000, 0.04) || 0.016;
+          lastTime = ts;
+
+          // Estela suave: limpia parcialmente con destination-out para mantener fondo transparente sobre UI
+          ctx2d.globalCompositeOperation = 'destination-out';
+          ctx2d.fillStyle = 'rgba(0, 0, 0, 0.18)';
+          ctx2d.fillRect(0, 0, state.w, state.h);
+
+          ctx2d.globalCompositeOperation = 'lighter';
+
+          // Actualizar cohetes
+          for (let i = rockets.length - 1; i >= 0; i--) {
+            const r = rockets[i];
+            r.px = r.x;
+            r.py = r.y;
+            r.x += r.vx * dt;
+            r.y += r.vy * dt;
+            r.vy += 430 * dt;
+
+            ctx2d.strokeStyle = `hsla(${r.hue}, 90%, 82%, 0.9)`;
+            ctx2d.lineWidth = 2.4;
+            ctx2d.beginPath();
+            ctx2d.moveTo(r.px, r.py);
+            ctx2d.lineTo(r.x, r.y);
+            ctx2d.stroke();
+
+            if (r.vy >= -25 || r.y <= r.targetY) {
+              spawnBurst(r.x, r.y, { ...r.opts, hue: r.hue });
+              rockets[i] = rockets[rockets.length - 1];
+              rockets.pop();
+            }
+          }
+
+          // Actualizar partículas (swap-and-pop)
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.px = p.x;
+            p.py = p.y;
+            const damp = Math.pow(p.friction, dt * 60);
+            p.vx *= damp;
+            p.vy = p.vy * damp + p.gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt * p.fade;
+
+            if (p.life <= 0) {
+              if (p.crackle) {
+                for (let k = 0; k < 5; k++) {
+                  const a = rand(0, Math.PI * 2);
+                  const s = rand(35, 95);
+                  particles.push({
+                    x: p.x, y: p.y, px: p.x, py: p.y,
+                    vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                    hue: 48, life: rand(0.22, 0.42), maxLife: 0.42,
+                    friction: 0.94, gravity: 110, twinkle: true, crackle: false, size: 1.5, fade: 1.2
+                  });
+                }
+              }
+              particles[i] = particles[particles.length - 1];
+              particles.pop();
+              continue;
+            }
+
+            const ratio = clamp(p.life / p.maxLife, 0, 1);
+            const alpha = p.twinkle && ratio < 0.45 && Math.random() < 0.35 ? ratio * 0.25 : ratio;
+            const light = ratio > 0.72 ? 92 : 55 + ratio * 22;
+
+            ctx2d.strokeStyle = `hsla(${p.hue}, 96%, ${light}%, ${alpha})`;
+            ctx2d.lineWidth = p.size * (0.45 + ratio * 0.7);
+            ctx2d.lineCap = 'round';
+            ctx2d.beginPath();
+            ctx2d.moveTo(p.px, p.py);
+            ctx2d.lineTo(p.x, p.y);
+            ctx2d.stroke();
+          }
+
+          if (rockets.length > 0 || particles.length > 0) {
+            rafId = requestAnimationFrame(loop);
+          } else {
+            ctx2d.clearRect(0, 0, state.w, state.h);
+            rafId = null;
+          }
+        }
+
+        function startLoop() {
+          if (!rafId) {
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(loop);
+          }
+        }
+
+        function clear() {
+          rockets.length = 0;
+          particles.length = 0;
+          ctx2d.clearRect(0, 0, state.w, state.h);
+        }
+
+        return { launch, clear };
+      })();
+
+      // =========================================================================
+      // 4. TECNOLOGÍA 2: FIREWORKS-JS STYLE ENGINE (CON ESTELAS Y COHETES)
+      // =========================================================================
+      const FireworksJsEngine = (() => {
+        const shells = [];
+        const sparks = [];
+        let rafId = null;
+        let lastTime = 0;
+
+        function launch(cfg) {
+          const bursts = cfg.bursts ?? 2;
+          for (let b = 0; b < bursts; b++) {
+            setTimeout(() => {
+              const x = rand(state.w * (cfg.xMin ?? 0.22), state.w * (cfg.xMax ?? 0.78));
+              const targetY = rand(state.h * (cfg.yMin ?? 0.16), state.h * (cfg.yMax ?? 0.38));
+              AudioEngine.whoosh(0.45, 0.09);
+              shells.push({
+                x, y: state.h + 8,
+                tx: x + rand(-26, 26),
+                ty: targetY,
+                speed: cfg.accel ?? 490,
+                hue: (cfg.hue + rand(-cfg.hueSpread, cfg.hueSpread) + 360) % 360,
+                cfg,
+                trail: []
+              });
+              startLoop();
+            }, b * (cfg.interval ?? 240));
+          }
+        }
+
+        function explode(s) {
+          const c = s.cfg;
+          const count = c.particles ?? 78;
+          AudioEngine.boom(false, 0.24);
+          if (c.crackle) setTimeout(() => AudioEngine.crackle(12, 0.45, 0.09), 210);
+          triggerAmbientFlash(s.hue, 0.1);
+
+          for (let i = 0; i < count; i++) {
+            const angle = c.symmetric ? (Math.PI * 2 * i) / count : rand(0, Math.PI * 2);
+            const speed = (c.intensity ?? 230) * (c.symmetric ? rand(0.9, 1.05) : rand(0.3, 1.05));
+            sparks.push({
+              x: s.x, y: s.y,
+              trail: [{ x: s.x, y: s.y }],
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              hue: (s.hue + rand(-18, 18) + 360) % 360,
+              alpha: 1,
+              decay: rand(c.decayMin ?? 0.55, c.decayMax ?? 0.92),
+              friction: c.friction ?? 0.96,
+              gravity: c.gravity ?? 155,
+              lineWidth: c.lineWidth ?? 2.2
+            });
+          }
+        }
+
+        function loop(ts) {
+          const dt = Math.min((ts - lastTime) / 1000, 0.04) || 0.016;
+          lastTime = ts;
+
+          ctxFwjs.globalCompositeOperation = 'destination-out';
+          ctxFwjs.fillStyle = 'rgba(0,0,0,0.22)';
+          ctxFwjs.fillRect(0, 0, state.w, state.h);
+          ctxFwjs.globalCompositeOperation = 'lighter';
+
+          for (let i = shells.length - 1; i >= 0; i--) {
+            const s = shells[i];
+            const dx = s.tx - s.x;
+            const dy = s.ty - s.y;
+            const dist = Math.hypot(dx, dy);
+            s.trail.push({ x: s.x, y: s.y });
+            if (s.trail.length > 5) s.trail.shift();
+
+            if (dist < 18) {
+              explode(s);
+              shells[i] = shells[shells.length - 1];
+              shells.pop();
+              continue;
+            }
+            const step = Math.min(dist, s.speed * dt);
+            s.x += (dx / dist) * step;
+            s.y += (dy / dist) * step;
+
+            ctxFwjs.strokeStyle = `hsla(${s.hue}, 95%, 82%, 0.85)`;
+            ctxFwjs.lineWidth = 2;
+            ctxFwjs.beginPath();
+            ctxFwjs.moveTo(s.trail[0].x, s.trail[0].y);
+            ctxFwjs.lineTo(s.x, s.y);
+            ctxFwjs.stroke();
+          }
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const p = sparks[i];
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > 4) p.trail.shift();
+
+            const damp = Math.pow(p.friction, dt * 60);
+            p.vx *= damp;
+            p.vy = p.vy * damp + p.gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.alpha -= p.decay * dt;
+
+            if (p.alpha <= 0.02) {
+              sparks[i] = sparks[sparks.length - 1];
+              sparks.pop();
+              continue;
+            }
+
+            ctxFwjs.strokeStyle = `hsla(${p.hue}, 95%, ${p.alpha > 0.7 ? 90 : 62}%, ${p.alpha})`;
+            ctxFwjs.lineWidth = p.lineWidth;
+            ctxFwjs.lineCap = 'round';
+            ctxFwjs.beginPath();
+            ctxFwjs.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) ctxFwjs.lineTo(p.trail[t].x, p.trail[t].y);
+            ctxFwjs.lineTo(p.x, p.y);
+            ctxFwjs.stroke();
+          }
+
+          if (shells.length > 0 || sparks.length > 0) {
+            rafId = requestAnimationFrame(loop);
+          } else {
+            ctxFwjs.clearRect(0, 0, state.w, state.h);
+            rafId = null;
+          }
+        }
+
+        function startLoop() {
+          if (!rafId) { lastTime = performance.now(); rafId = requestAnimationFrame(loop); }
+        }
+        function clear() {
+          shells.length = 0; sparks.length = 0;
+          ctxFwjs.clearRect(0, 0, state.w, state.h);
+        }
+
+        return { launch, clear };
+      })();
+
+      // =========================================================================
+      // 5. TECNOLOGÍA 3: WEBGL NATIVO (GLSL POINT SPRITES + GLOW ADITIVO GPU)
+      // =========================================================================
+      function createWebGLParticleRenderer(canvas) {
+        const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
+        if (!gl) return null;
+
+        const vsSrc = `
+        attribute vec2 a_pos;
+        attribute vec3 a_color;
+        attribute float a_alpha;
+        attribute float a_size;
+        uniform vec2 u_res;
+        varying vec3 v_color;
+        varying float v_alpha;
+        void main() {
+          vec2 clip = (a_pos / u_res) * 2.0 - 1.0;
+          gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+          gl_PointSize = a_size;
+          v_color = a_color;
+          v_alpha = a_alpha;
+        }
+      `;
+        const fsSrc = `
+        precision mediump float;
+        varying vec3 v_color;
+        varying float v_alpha;
+        void main() {
+          vec2 d = gl_PointCoord - vec2(0.5);
+          float r = length(d) * 2.0;
+          if (r > 1.0) discard;
+          float core = exp(-r * r * 5.2);
+          float halo = pow(1.0 - r, 2.2) * 0.65;
+          float intensity = (core + halo) * v_alpha;
+          gl_FragColor = vec4(mix(v_color, vec3(1.0), core * 0.72), intensity);
+        }
+      `;
+
+        function compile(type, src) {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          return sh;
+        }
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const uRes = gl.getUniformLocation(prog, 'u_res');
+        const aPos = gl.getAttribLocation(prog, 'a_pos');
+        const aColor = gl.getAttribLocation(prog, 'a_color');
+        const aAlpha = gl.getAttribLocation(prog, 'a_alpha');
+        const aSize = gl.getAttribLocation(prog, 'a_size');
+
+        const MAX = 4500;
+        const stride = 7; // x, y, r, g, b, alpha, size
+        const data = new Float32Array(MAX * stride);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // Mezcla aditiva GPU real
+
+        const particles = [];
+        let rafId = null;
+        let lastTime = 0;
+
+        function hslToRgb(h, s, l) {
+          h = ((h % 360) + 360) % 360 / 360;
+          const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+          const p = 2 * l - q;
+          const hue2 = (t) => {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            if (t < 1 / 6) return p + (q - p) * 6 * t;
+            if (t < 1 / 2) return q;
+            if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+            return p;
+          };
+          return [hue2(h + 1 / 3), hue2(h), hue2(h - 1 / 3)];
+        }
+
+        function emit(x, y, cfg) {
+          const count = Math.min(cfg.count ?? 220, 650);
+          const rgbBase = hslToRgb(cfg.hue ?? 195, 0.92, 0.62);
+          AudioEngine.boom(cfg.deep ?? false, 0.28);
+          if (cfg.crackle) setTimeout(() => AudioEngine.crackle(15, 0.5, 0.1), 240);
+          triggerAmbientFlash(cfg.hue ?? 195, 0.14);
+
+          for (let i = 0; i < count; i++) {
+            let vx, vy;
+            const a = cfg.mode === 'spiral' ? (i * 0.28) : rand(0, Math.PI * 2);
+            if (cfg.mode === 'ring') {
+              const sp = (cfg.speed ?? 260) * rand(0.95, 1.04);
+              vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+            } else if (cfg.mode === 'spiral') {
+              const sp = (cfg.speed ?? 240) * (0.28 + (i / count) * 0.92);
+              vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+            } else if (cfg.mode === 'fountain') {
+              const fa = -Math.PI / 2 + rand(-0.42, 0.42);
+              const sp = (cfg.speed ?? 360) * rand(0.45, 1.08);
+              vx = Math.cos(fa) * sp; vy = Math.sin(fa) * sp;
+            } else if (cfg.mode === 'helix') {
+              const sp = (cfg.speed ?? 230) * rand(0.4, 1.0);
+              vx = Math.cos(a) * sp; vy = Math.sin(a) * sp * 0.45;
+            } else {
+              const sp = (cfg.speed ?? 255) * Math.pow(Math.random(), 0.48);
+              vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+            }
+
+            const col = cfg.hueShift ? hslToRgb((cfg.hue ?? 195) + rand(-cfg.hueShift, cfg.hueShift), 0.92, 0.62) : rgbBase;
+            particles.push({
+              x, y, vx, vy,
+              r: col[0], g: col[1], b: col[2],
+              life: (cfg.life ?? 1.6) * rand(0.7, 1.25),
+              maxLife: (cfg.life ?? 1.6) * 1.2,
+              friction: cfg.friction ?? 0.965,
+              gravity: cfg.gravity ?? 145,
+              size: (cfg.size ?? 15) * state.dpr * rand(0.7, 1.35),
+              sway: cfg.sway ?? 0
+            });
+          }
+          startLoop();
+        }
+
+        function loop(ts) {
+          const dt = Math.min((ts - lastTime) / 1000, 0.04) || 0.016;
+          lastTime = ts;
+
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform2f(uRes, state.w, state.h);
+
+          let n = 0;
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            const damp = Math.pow(p.friction, dt * 60);
+            p.vx *= damp;
+            if (p.sway) p.vx += Math.sin(ts * 0.008 + i) * p.sway * dt;
+            p.vy = p.vy * damp + p.gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+
+            if (p.life <= 0) {
+              particles[i] = particles[particles.length - 1];
+              particles.pop();
+              continue;
+            }
+            if (n >= MAX) continue;
+            const off = n * stride;
+            const alpha = clamp(p.life / p.maxLife, 0, 1);
+            data[off] = p.x;
+            data[off + 1] = p.y;
+            data[off + 2] = p.r;
+            data[off + 3] = p.g;
+            data[off + 4] = p.b;
+            data[off + 5] = alpha;
+            data[off + 6] = p.size * (0.45 + alpha * 0.75);
+            n++;
+          }
+
+          if (n > 0) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * stride));
+            const bpe = Float32Array.BYTES_PER_ELEMENT;
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, stride * bpe, 0);
+            gl.enableVertexAttribArray(aColor);
+            gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride * bpe, 2 * bpe);
+            gl.enableVertexAttribArray(aAlpha);
+            gl.vertexAttribPointer(aAlpha, 1, gl.FLOAT, false, stride * bpe, 5 * bpe);
+            gl.enableVertexAttribArray(aSize);
+            gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, stride * bpe, 6 * bpe);
+            gl.drawArrays(gl.POINTS, 0, n);
+          }
+
+          if (particles.length > 0) {
+            rafId = requestAnimationFrame(loop);
+          } else {
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            rafId = null;
+          }
+        }
+
+        function startLoop() {
+          if (!rafId) { lastTime = performance.now(); rafId = requestAnimationFrame(loop); }
+        }
+        function resize() { gl.viewport(0, 0, canvas.width, canvas.height); }
+        function clear() { particles.length = 0; gl.clear(gl.COLOR_BUFFER_BIT); }
+
+        return { emit, resize, clear };
+      }
+
+      const WebGLEngine = createWebGLParticleRenderer(cWebGL);
+      const ThreeEngine = createWebGLParticleRenderer(cThree); // Motor 3D-glow dedicado para la capa Three.js / PixiJS
+
+      // =========================================================================
+      // 6. TECNOLOGÍA 5: CSS PURO (KEYFRAMES, VARIABLES Y GRADIENTES)
+      // =========================================================================
+      const CSSEngine = (() => {
+        function spawn(cfg) {
+          const cx = cfg.x ?? rand(state.w * 0.25, state.w * 0.75);
+          const cy = cfg.y ?? rand(state.h * 0.22, state.h * 0.44);
+          const color = `hsl(${cfg.hue ?? 45}, 95%, 65%)`;
+          const count = cfg.count ?? 22;
+
+          AudioEngine.whoosh(0.45, 0.08);
+          const rocket = document.createElement('div');
+          rocket.className = 'css-rocket';
+          rocket.style.left = `${cx}px`;
+          rocket.style.top = `${state.h - 10}px`;
+          rocket.style.setProperty('--c', color);
+          rocket.style.setProperty('--rise', `${-(state.h - cy)}px`);
+          rocket.style.setProperty('--dur', '520ms');
+          cssStage.appendChild(rocket);
+
+          setTimeout(() => {
+            rocket.remove();
+            AudioEngine.boom(false, 0.2);
+            if (cfg.crackle) setTimeout(() => AudioEngine.crackle(8, 0.35, 0.08), 160);
+            triggerAmbientFlash(cfg.hue ?? 45, 0.09);
+
+            if (cfg.ring) {
+              const rw = document.createElement('div');
+              rw.className = 'css-ring-wave';
+              rw.style.left = `${cx}px`;
+              rw.style.top = `${cy}px`;
+              rw.style.setProperty('--c', color);
+              rw.style.setProperty('--sc', String(cfg.ringScale ?? 14));
+              rw.style.setProperty('--dur', `${cfg.dur ?? 950}ms`);
+              cssStage.appendChild(rw);
+              setTimeout(() => rw.remove(), (cfg.dur ?? 950) + 60);
+            }
+
+            for (let i = 0; i < count; i++) {
+              const sp = document.createElement('div');
+              sp.className = cfg.trails ? 'css-spark trail' : 'css-spark';
+              const angle = cfg.symmetric ? (Math.PI * 2 * i) / count : rand(0, Math.PI * 2);
+              const dist = (cfg.radius ?? 140) * (cfg.symmetric ? rand(0.92, 1.05) : rand(0.45, 1.1));
+              const dx = Math.cos(angle) * dist;
+              const dy = Math.sin(angle) * dist + (cfg.gravity ?? 55);
+
+              sp.style.left = `${cx}px`;
+              sp.style.top = `${cy}px`;
+              sp.style.setProperty('--c', cfg.rainbow ? `hsl(${(i * 360) / count}, 92%, 66%)` : color);
+              sp.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+              sp.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+              sp.style.setProperty('--sz', `${rand(cfg.sizeMin ?? 5, cfg.sizeMax ?? 9).toFixed(1)}px`);
+              sp.style.setProperty('--dur', `${(cfg.dur ?? 1150) * rand(0.82, 1.15)}ms`);
+              cssStage.appendChild(sp);
+              setTimeout(() => sp.remove(), (cfg.dur ?? 1150) * 1.25);
+            }
+          }, 500);
+        }
+
+        function clear() { cssStage.innerHTML = ''; }
+        return { spawn, clear };
+      })();
+
+      // =========================================================================
+      // 7. DEFINICIÓN DE LAS 5 TECNOLOGÍAS × 10 BOTONES (50 PRESETS)
+      // =========================================================================
+      const catalog = [
+        {
+          id: 'canvas2d',
+          badge: 'Recomendada',
+          badgeClass: 'green',
+          title: '1. Canvas 2D + Motor de Partículas Propio',
+          meta: 'Cero dependencias · Estelas + mezcla aditiva + física 2 fases',
+          items: [
+            { name: 'Peonía Dorada', desc: 'Esférica cálida, suave y orgánica', color: '#fbbf24', run: () => Canvas2DEngine.launch({ hue: 42, count: 95, shape: 'sphere', speed: 235, life: 1.5 }) },
+            { name: 'Anillo Celeste', desc: 'Geometría circular precisa', color: '#38bdf8', run: () => Canvas2DEngine.launch({ hue: 198, count: 72, shape: 'ring', speed: 225, life: 1.35 }) },
+            { name: 'Doble Anillo Coral', desc: 'Dos coronas concéntricas', color: '#fb7185', run: () => Canvas2DEngine.launch({ hue: 350, count: 110, shape: 'double-ring', speed: 255, life: 1.45 }) },
+            { name: 'Palmera Ámbar', desc: 'Trazo largo, caída lenta y pesada', color: '#f59e0b', run: () => Canvas2DEngine.launch({ hue: 32, count: 60, shape: 'palm', speed: 280, gravity: 215, friction: 0.955, life: 1.85, size: 3.1 }) },
+            { name: 'Sauce Llorón', desc: 'Larga duración con brillo dorado', color: '#fde68a', run: () => Canvas2DEngine.launch({ hue: 48, hueSpread: 10, count: 120, shape: 'willow', speed: 205, gravity: 115, friction: 0.978, life: 2.6, size: 2.0 }) },
+            { name: 'Crackle Plateado', desc: 'Mini-explosiones secundarias', color: '#e2e8f0', run: () => Canvas2DEngine.launch({ hue: 210, hueSpread: 12, count: 75, shape: 'sphere', speed: 230, crackle: true, twinkle: true, life: 1.45 }) },
+            { name: 'Corazón Rubí', desc: 'Forma paramétrica romántica', color: '#f43f5e', run: () => Canvas2DEngine.launch({ hue: 346, hueSpread: 8, count: 96, shape: 'heart', speed: 220, gravity: 120, life: 1.75 }) },
+            { name: 'Estrella Esmeralda', desc: '5 puntas luminosas suaves', color: '#34d399', run: () => Canvas2DEngine.launch({ hue: 158, count: 95, shape: 'star', speed: 240, life: 1.5 }) },
+            { name: 'Brocado Twinkle', desc: 'Parpadeo sutil al final de vida', color: '#c4b5fd', run: () => Canvas2DEngine.launch({ hue: 265, hueSpread: 20, count: 120, shape: 'sphere', speed: 250, twinkle: true, life: 2.0 }) },
+            { name: 'Gran Final (3 Salvas)', desc: 'Ráfaga escalonada para hitos', color: '#facc15', run: () => Canvas2DEngine.launch({ rockets: 3, stagger: 210, hue: 40, hueSpread: 65, count: 115, shape: 'sphere', speed: 265, crackle: true, twinkle: true, life: 1.85 }) },
+          ]
+        },
+        {
+          id: 'fireworksjs',
+          badge: 'Ligera ~10 KB',
+          badgeClass: '',
+          title: '2. fireworks-js (Estilo Librería Configurable)',
+          meta: 'Motor ligero orientado a configuración declarativa',
+          items: [
+            { name: 'Preset Suave Base', desc: '2 cohetes pausados', color: '#60a5fa', run: () => FireworksJsEngine.launch({ hue: 210, hueSpread: 20, bursts: 2, particles: 72, intensity: 210 }) },
+            { name: 'Ráfaga Ejecutiva', desc: '3 explosiones elegantes', color: '#fcd34d', run: () => FireworksJsEngine.launch({ hue: 44, hueSpread: 14, bursts: 3, interval: 220, particles: 84, intensity: 235 }) },
+            { name: 'Simétrico Violeta', desc: 'Distribución circular limpia', color: '#a78bfa', run: () => FireworksJsEngine.launch({ hue: 268, hueSpread: 10, bursts: 2, symmetric: true, particles: 64, intensity: 220 }) },
+            { name: 'Brisa Pastel', desc: 'Baja gravedad y caída sedosa', color: '#f9a8d4', run: () => FireworksJsEngine.launch({ hue: 325, hueSpread: 35, bursts: 2, gravity: 95, friction: 0.975, decayMin: 0.42, decayMax: 0.68 }) },
+            { name: 'Chispas Rápidas', desc: 'Estelas finas con crackle', color: '#bae6fd', run: () => FireworksJsEngine.launch({ hue: 195, hueSpread: 18, bursts: 3, interval: 180, lineWidth: 1.7, crackle: true }) },
+            { name: 'Centro Zen', desc: 'Explosión focal en el centro', color: '#6ee7b7', run: () => FireworksJsEngine.launch({ hue: 162, hueSpread: 12, bursts: 1, xMin: 0.46, xMax: 0.54, particles: 110, intensity: 255 }) },
+            { name: 'Arco Izq → Der', desc: 'Secuencia panorámica', color: '#fdba74', run: () => FireworksJsEngine.launch({ hue: 28, hueSpread: 25, bursts: 4, interval: 230, xMin: 0.16, xMax: 0.84, particles: 68 }) },
+            { name: 'Corona Dorada', desc: 'HSL cálido de alta pureza', color: '#fbbf24', run: () => FireworksJsEngine.launch({ hue: 46, hueSpread: 6, bursts: 2, symmetric: true, particles: 80, gravity: 130, lineWidth: 2.8 }) },
+            { name: 'Nieve Luminosa', desc: 'Decaimiento muy lento', color: '#f1f5f9', run: () => FireworksJsEngine.launch({ hue: 205, hueSpread: 8, bursts: 2, gravity: 68, friction: 0.98, decayMin: 0.32, decayMax: 0.52, particles: 95 }) },
+            { name: 'Show Completo', desc: '5 cohetes con cadencia orgánica', color: '#f472b6', run: () => FireworksJsEngine.launch({ hue: 310, hueSpread: 120, bursts: 5, interval: 210, particles: 86, crackle: true }) },
+          ]
+        },
+        {
+          id: 'webgl',
+          badge: 'GPU Nativo',
+          badgeClass: 'purple',
+          title: '3. WebGL Nativo (Shaders GLSL + Bloom Aditivo)',
+          meta: 'Renderizado acelerado por GPU con mezcla aditiva pura',
+          items: [
+            { name: 'Nebulosa Cian', desc: '280 partículas con halo GLSL', color: '#22d3ee', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 192, count: 280, speed: 270, size: 17 }) },
+            { name: 'Supernova Oro', desc: 'Estallido cálido de alto brillo', color: '#fbbf24', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.32, { hue: 44, hueShift: 14, count: 360, speed: 300, deep: true, size: 18 }) },
+            { name: 'Espiral Cuántica', desc: 'Ángulo áureo progresivo', color: '#c084fc', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.35, { hue: 272, hueShift: 35, count: 240, mode: 'spiral', speed: 290, gravity: 75 }) },
+            { name: 'Anillo Láser', desc: 'Corona uniforme de alta densidad', color: '#38bdf8', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 202, count: 220, mode: 'ring', speed: 265, gravity: 60, size: 14 }) },
+            { name: 'Fuente Ascendente', desc: 'Chorro vertical suave', color: '#34d399', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.72, { hue: 158, hueShift: 22, count: 260, mode: 'fountain', speed: 420, gravity: 230 }) },
+            { name: 'Hélice Coral', desc: 'Aplanamiento elíptico 3D', color: '#fb7185', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 348, hueShift: 20, count: 250, mode: 'helix', speed: 290, gravity: 80 }) },
+            { name: 'Aurora Boreal', desc: 'Deriva sinusoidal lateral', color: '#2dd4bf', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.3, { hue: 170, hueShift: 45, count: 300, gravity: 45, sway: 55, life: 2.3 }) },
+            { name: 'Polvo de Estrellas', desc: 'Micro-halos de larga vida', color: '#fde68a', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.33, { hue: 48, hueShift: 12, count: 420, speed: 210, gravity: 65, size: 11, life: 2.5, crackle: true }) },
+            { name: 'Prisma Multitono', desc: 'Variación cromática amplia', color: '#818cf8', run: () => WebGLEngine && WebGLEngine.emit(state.w * 0.5, state.h * 0.33, { hue: 240, hueShift: 140, count: 340, speed: 295, size: 16 }) },
+            { name: 'Clímax GPU (550p)', desc: 'Doble onda en paralelo', color: '#f59e0b', run: () => { if (!WebGLEngine) return; WebGLEngine.emit(state.w * 0.35, state.h * 0.34, { hue: 38, hueShift: 24, count: 280, deep: true, crackle: true }); setTimeout(() => WebGLEngine.emit(state.w * 0.65, state.h * 0.31, { hue: 196, hueShift: 24, count: 280, deep: true }), 210); } },
+          ]
+        },
+        {
+          id: 'threejs',
+          badge: '3D Glow',
+          badgeClass: 'gold',
+          title: '4. PixiJS / Three.js (Capa Sprite & Perspectiva)',
+          meta: 'Motor dedicado de partículas volumétricas y resplandor suave',
+          items: [
+            { name: 'Órbita Champagne', desc: 'Tonos champán suaves', color: '#fde68a', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.32, { hue: 40, hueShift: 10, count: 260, speed: 255, size: 19, gravity: 95 }) },
+            { name: 'Galaxia Zafiro', desc: 'Azul profundo con núcleo blanco', color: '#60a5fa', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 222, hueShift: 22, count: 310, mode: 'spiral', speed: 270, gravity: 55 }) },
+            { name: 'Flor de Loto', desc: 'Anillo elíptico + caída lenta', color: '#f472b6', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 328, hueShift: 18, count: 240, mode: 'helix', speed: 265, gravity: 75 }) },
+            { name: 'Cascada de Oro', desc: 'Fuente lateral gemela', color: '#fbbf24', run: () => { if (!ThreeEngine) return; ThreeEngine.emit(state.w * 0.28, state.h * 0.72, { hue: 42, count: 160, mode: 'fountain', speed: 410, gravity: 240 }); ThreeEngine.emit(state.w * 0.72, state.h * 0.72, { hue: 42, count: 160, mode: 'fountain', speed: 410, gravity: 240 }); } },
+            { name: 'Anillo Prisma', desc: 'Expansión radial suave', color: '#a78bfa', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.33, { hue: 260, hueShift: 80, count: 220, mode: 'ring', speed: 275, gravity: 50, size: 16 }) },
+            { name: 'Bruma Esmeralda', desc: 'Baja velocidad y deriva orgánica', color: '#34d399', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.32, { hue: 152, hueShift: 25, count: 290, speed: 190, gravity: 48, sway: 45, life: 2.4 }) },
+            { name: 'Pulso Carmesí', desc: 'Estallido compacto y cálido', color: '#fb7185', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.34, { hue: 352, hueShift: 14, count: 270, speed: 285, deep: true, size: 18 }) },
+            { name: 'Estela de Seda', desc: 'Partículas grandes translúcidas', color: '#bae6fd', run: () => ThreeEngine && ThreeEngine.emit(state.w * 0.5, state.h * 0.3, { hue: 200, hueShift: 15, count: 180, speed: 225, size: 26, life: 2.1 }) },
+            { name: 'Triple Constelación', desc: '3 nodos distribuidos', color: '#c4b5fd', run: () => { if (!ThreeEngine) return;[0.25, 0.5, 0.75].forEach((p, idx) => setTimeout(() => ThreeEngine.emit(state.w * p, state.h * (0.28 + idx * 0.03), { hue: 210 + idx * 45, count: 170, speed: 225 }), idx * 170)); } },
+            { name: 'Gala Nocturna', desc: 'Clímax 3D escalonado', color: '#fcd34d', run: () => { if (!ThreeEngine) return; ThreeEngine.emit(state.w * 0.5, state.h * 0.3, { hue: 46, hueShift: 22, count: 320, deep: true, crackle: true }); setTimeout(() => ThreeEngine.emit(state.w * 0.3, state.h * 0.36, { hue: 192, count: 210 }), 240); setTimeout(() => ThreeEngine.emit(state.w * 0.7, state.h * 0.36, { hue: 332, count: 210 }), 420); } },
+          ]
+        },
+        {
+          id: 'css',
+          badge: 'Referencia',
+          badgeClass: 'rose',
+          title: '5. CSS Puro (Keyframes + Variables CSS)',
+          meta: 'Comparativa ligera sin Canvas · Útil solo para micro-detalles',
+          items: [
+            { name: 'Estallido Dorado', desc: '22 chispas radiales CSS', color: '#fbbf24', run: () => CSSEngine.spawn({ hue: 45, count: 22, radius: 135 }) },
+            { name: 'Anillo Cian', desc: 'Onda expansiva con border', color: '#38bdf8', run: () => CSSEngine.spawn({ hue: 198, count: 18, symmetric: true, ring: true, radius: 120 }) },
+            { name: 'Corona Arcoíris', desc: 'Simetría HSL multicolor', color: '#f472b6', run: () => CSSEngine.spawn({ hue: 0, count: 24, symmetric: true, rainbow: true, radius: 145 }) },
+            { name: 'Trazos Finos', desc: 'Micro-estelas verticales', color: '#6ee7b7', run: () => CSSEngine.spawn({ hue: 158, count: 20, trails: true, radius: 130 }) },
+            { name: 'Pulso Minimal', desc: 'Micro-recompensa discreta', color: '#cbd5e1', run: () => CSSEngine.spawn({ hue: 215, count: 14, radius: 95, dur: 850 }) },
+            { name: 'Doble Onda Rosa', desc: 'Dos explosiones desplazadas', color: '#fb7185', run: () => { CSSEngine.spawn({ x: state.w * 0.38, hue: 348, ring: true, count: 18 }); setTimeout(() => CSSEngine.spawn({ x: state.w * 0.62, hue: 332, ring: true, count: 18 }), 190); } },
+            { name: 'Lluvia Suave', desc: 'Mayor gravedad y caída lenta', color: '#fde68a', run: () => CSSEngine.spawn({ hue: 48, count: 26, gravity: 135, dur: 1450, radius: 125 }) },
+            { name: 'Crackle CSS', desc: 'Estallido con audio agudo', color: '#e2e8f0', run: () => CSSEngine.spawn({ hue: 210, count: 24, crackle: true, radius: 140 }) },
+            { name: 'Aro Gigante', desc: 'Onda expansiva amplia', color: '#a78bfa', run: () => CSSEngine.spawn({ hue: 265, count: 16, symmetric: true, ring: true, ringScale: 19, dur: 1100 }) },
+            { name: 'Trío Festivo', desc: '3 cohetes CSS escalonados', color: '#f59e0b', run: () => [0.28, 0.5, 0.72].forEach((p, idx) => setTimeout(() => CSSEngine.spawn({ x: state.w * p, hue: 35 + idx * 80, count: 20, ring: idx === 1 }), idx * 200)) },
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 8. RENDERIZADO DE LA INTERFAZ Y EVENTOS
+      // =========================================================================
+      const root = document.getElementById('sections-root');
+      catalog.forEach((sec) => {
+        const section = document.createElement('section');
+        section.className = 'tech-section';
+        section.innerHTML = `
+        <div class="tech-header">
+          <div class="tech-title">
+            <h3>${sec.title}</h3>
+            <span class="tech-badge ${sec.badgeClass}">${sec.badge}</span>
+          </div>
+          <div class="tech-meta">${sec.meta}</div>
+        </div>
+        <div class="btn-grid"></div>
+      `;
+        const grid = section.querySelector('.btn-grid');
+        sec.items.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fx-btn';
+          btn.innerHTML = `
+          <div class="fx-name">
+            <span style="display:flex;align-items:center;gap:7px;">
+              <span class="dot" style="background:${item.color};box-shadow:0 0 8px ${item.color};"></span>
+              ${item.name}
+            </span>
+            <span class="fx-num">#${String(idx + 1).padStart(2, '0')}</span>
+          </div>
+          <div class="fx-desc">${item.desc}</div>
+        `;
+          btn.addEventListener('click', () => {
+            haptic(16);
+            item.run();
+            showToast(`+${10 + idx * 5} pts · ${item.name}`);
+          });
+          grid.appendChild(btn);
+        });
+        root.appendChild(section);
+      });
+
+      // Botones de prueba de audio
+      document.querySelectorAll('[data-snd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-snd');
+          if (type === 'whoosh') { AudioEngine.whoosh(0.68, 0.16); showToast('♪ Whoosh (ruido bandpass)'); }
+          else if (type === 'boom-soft') { AudioEngine.boom(false, 0.28); showToast('♪ Boom suave'); }
+          else if (type === 'boom-deep') { AudioEngine.boom(true, 0.42); showToast('♪ Boom grave profundo'); }
+          else if (type === 'crackle-fine') { AudioEngine.crackle(10, 0.42, 0.12); showToast('♪ Crackle fino'); }
+          else if (type === 'crackle-dense') { AudioEngine.crackle(28, 0.85, 0.15); showToast('♪ Crackle múltiple'); }
+          else if (type === 'combo') {
+            AudioEngine.whoosh(0.62, 0.14);
+            setTimeout(() => AudioEngine.boom(true, 0.38), 520);
+            setTimeout(() => AudioEngine.crackle(22, 0.75, 0.14), 760);
+            showToast('♪ Combo: Whoosh → Boom → Crackle');
+          }
+        });
+      });
+
+      // Controles globales
+      const soundBtn = document.getElementById('toggle-sound');
+      soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundBtn.textContent = state.soundEnabled ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+        soundBtn.classList.toggle('active', state.soundEnabled);
+        soundBtn.classList.toggle('muted', !state.soundEnabled);
+      });
+
+      const flashBtn = document.getElementById('toggle-flash');
+      flashBtn.addEventListener('click', () => {
+        state.flashEnabled = !state.flashEnabled;
+        flashBtn.textContent = state.flashEnabled ? '✨ Flash ambiental: ON' : '✨ Flash ambiental: OFF';
+        flashBtn.classList.toggle('active', state.flashEnabled);
+      });
+
+      document.getElementById('clear-all').addEventListener('click', () => {
+        Canvas2DEngine.clear();
+        FireworksJsEngine.clear();
+        if (WebGLEngine) WebGLEngine.clear();
+        if (ThreeEngine) ThreeEngine.clear();
+        CSSEngine.clear();
+        flashEl.style.opacity = '0';
+        showToast('Escenario limpio');
+      });
+
+      resizeCanvases();
+    })();
+  </script>
+</body>
+
+</html>

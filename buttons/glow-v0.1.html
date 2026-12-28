@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Botón Rainbow Infinite Loop</title>
+    <style>
+        /* Permite animar el ángulo del degradado de forma fluida */
+        @property --angle {
+            syntax: "<angle>";
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background-color: #0f1117;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .rainbow-btn {
+            --border-width: 3px;
+            --radius: 14px;
+            position: relative;
+            padding: 16px 36px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffffff;
+            background-color: #161922;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            z-index: 1;
+            transition: transform 0.15s ease;
+        }
+
+        /* Capa del borde arcoíris y capa del resplandor (glow) */
+        .rainbow-btn::before,
+        .rainbow-btn::after {
+            content: "";
+            position: absolute;
+            inset: calc(var(--border-width) * -1);
+            border-radius: calc(var(--radius) + var(--border-width));
+            background: conic-gradient(from var(--angle),
+                    #ff004c,
+                    #ff8a00,
+                    #ffe600,
+                    #00e676,
+                    #00b0ff,
+                    #7c4dff,
+                    #ff004c);
+            z-index: -1;
+            animation: spin-rainbow 3s linear infinite;
+        }
+
+        /* Efecto difuminado exterior */
+        .rainbow-btn::after {
+            filter: blur(14px);
+            opacity: 0.7;
+        }
+
+        /* Fondo interior sólido para tapar el centro del degradado */
+        .rainbow-btn span {
+            position: relative;
+            z-index: 2;
+        }
+
+        .rainbow-btn-bg {
+            position: absolute;
+            inset: 0;
+            background-color: #161922;
+            border-radius: var(--radius);
+            z-index: -1;
+            transition: background-color 0.2s ease;
+        }
+
+        .rainbow-btn:hover .rainbow-btn-bg {
+            background-color: #1e222e;
+        }
+
+        .rainbow-btn:active {
+            transform: scale(0.97);
+        }
+
+        @keyframes spin-rainbow {
+            to {
+                --angle: 360deg;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <button class="rainbow-btn" type="button">
+        <div class="rainbow-btn-bg"></div>
+        <span>Comenzar ahora</span>
+    </button>
+
+</body>
+
+</html>
