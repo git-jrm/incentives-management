@@ -230,6 +230,9 @@
 
     .status-panel {
       flex: 0 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
       padding: 13px clamp(18px, 3vw, 42px) 14px;
       background: #fbfcfe;
       border-bottom: 1px solid var(--line)
@@ -274,9 +277,46 @@
 
     .status-days {
       display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
       flex-wrap: wrap;
       align-items: center;
       gap: 5px
+    }
+
+    .folder-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto
+    }
+
+    .folder-controls .folder-btn {
+      width: 36px;
+      height: 36px;
+      justify-content: center;
+      padding: 0
+    }
+
+    .folder-status-icon {
+      width: 22px;
+      height: 22px;
+      display: inline-grid;
+      place-items: center;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: help
+    }
+
+    .folder-status-icon.is-valid {
+      color: var(--green)
+    }
+
+    .folder-status-icon.is-invalid {
+      color: var(--red)
     }
 
     .status-day {
@@ -1146,6 +1186,21 @@
         padding: 10px 14px 12px
       }
 
+      .folder-controls {
+        gap: 6px
+      }
+
+      .folder-controls .folder-btn {
+        width: 32px;
+        height: 32px
+      }
+
+      .folder-status-icon {
+        width: 20px;
+        height: 20px;
+        font-size: 12px
+      }
+
       .status-topline {
         align-items: flex-start;
         flex-direction: column;
@@ -1461,6 +1516,12 @@
 
     <section class="status-panel" aria-label="Estado diario del equipo">
       <div class="status-days" id="statusDays"></div>
+      <div class="folder-controls" id="folderControls">
+        <button type="button" class="folder-btn" id="configureBtn" aria-label="Configurar carpeta de datos"
+          data-tooltip="Configurar carpeta de datos"><i data-lucide="folder-open" class="icon"></i></button>
+        <span class="folder-status-icon is-invalid" id="folderStatus" role="img" tabindex="0"
+          aria-label="Seleccione incentives-data." data-tooltip="Seleccione incentives-data.">×</span>
+      </div>
     </section>
 
     <main class="workspace" id="workspace">
@@ -1477,11 +1538,6 @@
       <div class="week-scroll" id="weekScroll">
         <div class="week-grid" id="weekGrid"></div>
       </div>
-      <footer class="app-footer">
-        <button type="button" class="folder-btn" id="configureBtn"><i data-lucide="folder-open"
-            class="icon"></i><span>Configurar carpeta de datos</span></button>
-        <span class="app-footer-note" id="folderName"></span>
-      </footer>
     </main>
   </div>
 
@@ -2974,6 +3030,16 @@
         { label: CONFIGURE_LABEL, run: configureFolder }
       ]);
     }
+    function updateFolderStatus(dir) {
+      const status = $('#folderStatus');
+      const isExpectedFolder = dir?.name === 'incentives-data';
+      const message = isExpectedFolder ? 'Carpeta incentives-data OK.' : 'Seleccione "incentives-data"';
+      status.classList.toggle('is-valid', isExpectedFolder);
+      status.classList.toggle('is-invalid', !isExpectedFolder);
+      status.textContent = isExpectedFolder ? '✓' : '×';
+      status.dataset.tooltip = message;
+      status.setAttribute('aria-label', message);
+    }
     function requireAccess(detail = '') {
       const dir = dataDir;
       showGate('Autoriza el acceso a la carpeta',
@@ -3030,7 +3096,7 @@
     function enterApp() {
       $('#gate').hidden = true;
       $('#app').hidden = false;
-      $('#folderName').textContent = `Carpeta: ${dataDir.name}`;
+      updateFolderStatus(dataDir);
       if (!ready) {
         ready = true;
         lastKnownToday = getTodayKey();
