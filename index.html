@@ -1857,6 +1857,15 @@
       }
       return false;
     }
+    function sortPlannedGoals(goals) {
+      return [...goals].sort((a, b) => {
+        const aAnnual = a.SK.startsWith('GOAL#ANNUAL#');
+        const bAnnual = b.SK.startsWith('GOAL#ANNUAL#');
+        if (aAnnual !== bAnnual) return aAnnual ? -1 : 1;
+        if (aAnnual) return 0;
+        return (a.TimeBlock?.start || '99:99').localeCompare(b.TimeBlock?.start || '99:99');
+      });
+    }
     function getScheduledGoalsForUser(userId, dateKey) {
       const date = localDate(dateKey);
       return [...getGoalsForUser(userId, 'WEEKLY'), ...getGoalsForUser(userId, 'ANNUAL')]
@@ -2379,10 +2388,10 @@
 
       if (isToday) {
         if (!dayOff) {
-          const scheduled = [
+          const scheduled = sortPlannedGoals([
             ...getGoalsForUser(userId, 'WEEKLY'),
             ...getGoalsForUser(userId, 'ANNUAL')
-          ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK));
+          ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK)));
           for (const goal of scheduled) {
             const isTooEarly = validTimeBlock(goal) && isBeforeBlock(goal);
             list.append(createActivityButton({ userId, dateKey, goal, disabled: isTooEarly }));
@@ -2404,10 +2413,10 @@
       } else if (date < localDate(getTodayKey())) {
         // Los días anteriores muestran exclusivamente los registros ya materializados.
       } else {
-        const planned = [
+        const planned = sortPlannedGoals([
           ...getGoalsForUser(userId, 'WEEKLY'),
           ...getGoalsForUser(userId, 'ANNUAL')
-        ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK));
+        ].filter(goal => scheduledOn(goal, date) && !loggedGoalIds.has(goal.SK)));
         for (const goal of planned) {
           list.append(createActivityButton({ userId, dateKey, goal, disabled: true }));
         }
