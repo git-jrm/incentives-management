@@ -231,11 +231,109 @@
     .status-panel {
       flex: 0 0 auto;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       padding: 13px clamp(18px, 3vw, 42px) 14px;
       background: #fbfcfe;
       border-bottom: 1px solid var(--line)
+    }
+
+    .lcd-clock {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+      align-self: center;
+      padding: 6px 9px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: #f8faff;
+      box-shadow: inset 0 1px 3px rgba(25, 39, 75, .06);
+    }
+
+    .clock-digit {
+      position: relative;
+      width: 20px;
+      height: 32px;
+      flex: 0 0 auto;
+    }
+
+    .clock-segment {
+      position: absolute;
+      border-radius: 2px;
+      background: #dce2f4;
+    }
+
+    .clock-segment.is-on {
+      background: var(--brand);
+      box-shadow: 0 0 4px rgba(82, 103, 216, .35);
+    }
+
+    .clock-segment-a,
+    .clock-segment-g,
+    .clock-segment-d {
+      left: 4px;
+      width: 12px;
+      height: 3px;
+    }
+
+    .clock-segment-a {
+      top: 1px
+    }
+
+    .clock-segment-g {
+      top: 14px
+    }
+
+    .clock-segment-d {
+      bottom: 1px
+    }
+
+    .clock-segment-b,
+    .clock-segment-c,
+    .clock-segment-e,
+    .clock-segment-f {
+      width: 3px;
+      height: 10px;
+    }
+
+    .clock-segment-b {
+      top: 4px;
+      right: 1px
+    }
+
+    .clock-segment-c {
+      bottom: 4px;
+      right: 1px
+    }
+
+    .clock-segment-e {
+      bottom: 4px;
+      left: 1px
+    }
+
+    .clock-segment-f {
+      top: 4px;
+      left: 1px
+    }
+
+    .clock-colon {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 2px;
+    }
+
+    .clock-colon.is-off {
+      visibility: hidden
+    }
+
+    .clock-colon span {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--brand-dark);
     }
 
     .status-topline {
@@ -292,8 +390,8 @@
     }
 
     .folder-controls .folder-btn {
-      width: 36px;
-      height: 36px;
+      width: 66px;
+      height: 46px;
       justify-content: center;
       padding: 0
     }
@@ -1075,15 +1173,6 @@
       color: #29354c
     }
 
-    .modal-bottom-note {
-      position: sticky;
-      bottom: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%);
-      padding: 12px 20px 15px;
-      color: #9aa3b1;
-      font-size: 10px
-    }
-
     .tooltip {
       position: fixed;
       z-index: 100;
@@ -1186,13 +1275,23 @@
         padding: 10px 14px 12px
       }
 
+      .lcd-clock {
+        gap: 1px;
+        padding: 5px 6px;
+      }
+
+      .clock-digit {
+        transform: scale(.85);
+        margin: 0 -1px;
+      }
+
       .folder-controls {
         gap: 6px
       }
 
       .folder-controls .folder-btn {
-        width: 32px;
-        height: 32px
+        width: 52px;
+        height: 44px
       }
 
       .folder-status-icon {
@@ -1363,10 +1462,6 @@
       .total-value {
         font-size: 15px
       }
-
-      .modal-bottom-note {
-        padding: 10px 14px 13px
-      }
     }
 
     #app[hidden],
@@ -1483,6 +1578,147 @@
       z-index: 30
     }
 
+    .sleep-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      background: #232429;
+      pointer-events: none;
+      transition: opacity 5s ease, visibility 5s;
+      isolation: isolate
+    }
+
+    .sleep-screen.is-active {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 5s ease, visibility 0s
+    }
+
+    .sleep-z {
+      position: relative;
+      z-index: 2;
+      color: #d8d4f2;
+      font-family: var(--font);
+      font-size: 22px;
+      font-weight: 1000;
+      letter-spacing: .18em;
+      line-height: 1;
+      transform-origin: center;
+      animation: sleep-z-scale 180s steps(48, end) infinite, sleep-z-color 240s ease-in-out infinite alternate;
+      user-select: none
+    }
+
+    @keyframes sleep-z-scale {
+
+      0%,
+      4% {
+        transform: scale(1)
+      }
+
+      48%,
+      52% {
+        transform: scale(10)
+      }
+
+      96%,
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    @keyframes sleep-z-color {
+      0% {
+        color: #d8d4f2
+      }
+
+      25% {
+        color: #c7d9ed
+      }
+
+      50% {
+        color: #ead2e2
+      }
+
+      75% {
+        color: #d5e3d5
+      }
+
+      100% {
+        color: #e8dfc8
+      }
+    }
+
+    .sleep-particle {
+      position: absolute;
+      z-index: 1;
+      left: var(--sleep-x);
+      bottom: 48%;
+      color: var(--sleep-color);
+      font-size: var(--sleep-size);
+      font-weight: 900;
+      line-height: 1;
+      opacity: 0;
+      animation: sleep-particle-rise var(--sleep-duration) ease-in-out var(--sleep-delay) infinite;
+      user-select: none
+    }
+
+    @keyframes sleep-particle-rise {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(-8deg)
+      }
+
+      12% {
+        opacity: .55
+      }
+
+      30% {
+        transform: translate3d(12px, -12vh, 0) rotate(5deg)
+      }
+
+      48% {
+        transform: translate3d(-10px, -22vh, 0) rotate(-5deg)
+      }
+
+      66% {
+        transform: translate3d(10px, -31vh, 0) rotate(6deg)
+      }
+
+      82% {
+        opacity: .3;
+        transform: translate3d(-8px, -39vh, 0) rotate(-4deg)
+      }
+
+      94%,
+      100% {
+        opacity: 0;
+        transform: translate3d(7px, -42vh, 0) rotate(4deg)
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .sleep-screen,
+      .sleep-screen.is-active {
+        transition: none
+      }
+
+      .sleep-z,
+      .sleep-particle {
+        animation: none;
+      }
+
+      .sleep-particle {
+        display: none
+      }
+    }
+
     @media (prefers-reduced-motion:reduce) {
 
       *,
@@ -1516,11 +1752,13 @@
 
     <section class="status-panel" aria-label="Estado diario del equipo">
       <div class="status-days" id="statusDays"></div>
+      <div class="lcd-clock" id="lcdClock" role="timer" aria-live="off" aria-label="Hora local"></div>
       <div class="folder-controls" id="folderControls">
         <button type="button" class="folder-btn" id="configureBtn" aria-label="Configurar carpeta de datos"
-          data-tooltip="Configurar carpeta de datos"><i data-lucide="folder-open" class="icon"></i></button>
-        <span class="folder-status-icon is-invalid" id="folderStatus" role="img" tabindex="0"
-          aria-label="Seleccione incentives-data." data-tooltip="Seleccione incentives-data.">×</span>
+          data-tooltip="Configurar carpeta de datos"><i data-lucide="folder-open" class="icon"></i><span
+            class="folder-status-icon is-invalid" id="folderStatus" role="img" tabindex="0"
+            aria-label="Seleccione incentives-data." data-tooltip="Seleccione incentives-data.">×</span></button>
+
       </div>
     </section>
 
@@ -1558,7 +1796,7 @@
       <div class="modal-scroll" id="modalScroll">
         <section class="modal-section">
           <div class="section-title-row">
-            <div class="section-title">Misiones extra · pool global</div>
+            <div class="section-title">Misiones extra · compartidas</div>
             <div class="section-hint" id="extraCount"></div>
           </div>
           <div class="modal-activities" id="extraActivities"></div>
@@ -1577,10 +1815,9 @@
           </div>
           <div class="totals" id="totals"></div>
         </section>
+        <div class="quota-line" id="quotaLine2"></div>
         <div class="quota-line" id="quotaLine"></div>
       </div>
-      <div class="modal-bottom-note">Las misiones extra son compartidas: al completarse, dejan de estar disponibles
-        para todo el equipo.</div>
 
     </section>
   </div>
@@ -1588,6 +1825,10 @@
   <canvas class="fx-canvas" id="fxFireworksCanvas" aria-hidden="true"></canvas>
   <div class="tooltip" id="tooltip" role="tooltip"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sleep-screen" id="sleepScreen" aria-hidden="true">
+    <span class="sleep-z" aria-hidden="true">Z</span>
+    <div id="sleepParticles" aria-hidden="true"></div>
+  </div>
 
   <script>
     'use strict';
@@ -1669,6 +1910,8 @@
     let mobileDayIndex = 0;
     let toastTimer = 0;
     let boundaryTimer = 0;
+    let clockTimer = 0;
+    let sleepWindowTimer = 0;
     let tooltipTimer = 0;
     let longPress = null;
     let suppressClickUntil = 0;
@@ -1749,7 +1992,8 @@
         if (!userGoal && !extraGoal) fail(`${PK} / ${SK} no es un registro de planificación`);
         if (typeof Status !== 'string') fail('falta Status');
       } else if (fileName === CONFIG_FILE) {
-        if (!isUser || SK !== 'CONFIG#SETTINGS') fail(`${PK} / ${SK} no es un registro CONFIG#SETTINGS`);
+        const isAppConfig = PK === 'APP#GLOBAL' && SK === 'CONFIG#SETTINGS';
+        if ((!isUser && !isAppConfig) || SK !== 'CONFIG#SETTINGS') fail(`${PK} / ${SK} no es un registro CONFIG#SETTINGS`);
       } else if (logDate) {
         if (!isUser || !SK.startsWith(`LOG#${logDate}#`)) fail(`${PK} / ${SK} no es un LOG del ${logDate}`);
         if (!LOG_STATUSES.includes(Status)) fail(`Status "${Status}" no reconocido`);
@@ -1970,6 +2214,59 @@
       if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) return null;
       const [hours, minutes] = value.split(':').map(Number);
       return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+    }
+    function getSleepWindow() {
+      const config = items.find(item => item.PK === 'APP#GLOBAL' && item.SK === 'CONFIG#SETTINGS')?.SleepWindow;
+      if (!config || typeof config !== 'object') return null;
+      const start = parseClockTime(config.start);
+      const end = parseClockTime(config.end);
+      return start !== null && end !== null && start !== end ? { start, end } : null;
+    }
+    function isWithinSleepWindow(minutes, window) {
+      return window.start < window.end
+        ? minutes >= window.start && minutes < window.end
+        : minutes >= window.start || minutes < window.end;
+    }
+    function nextSleepBoundary(window) {
+      const now = new Date();
+      const today = localDate(getTodayKey());
+      const targets = [];
+      for (let offset = 0; offset <= 1; offset++) {
+        const date = addDays(today, offset);
+        for (const minutes of [window.start, window.end]) {
+          targets.push(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60));
+        }
+      }
+      return targets.filter(target => target > now).sort((a, b) => a - b)[0] || null;
+    }
+    function ensureSleepParticles() {
+      const root = $('#sleepParticles');
+      if (root.childElementCount) return;
+      const colors = ['#d8d4f2', '#c7d9ed', '#ead2e2', '#d5e3d5', '#e8dfc8'];
+      for (let index = 0; index < 12; index++) {
+        const particle = el('span', 'sleep-particle', 'z');
+        particle.style.setProperty('--sleep-x', `${44 + Math.random() * 12}%`);
+        particle.style.setProperty('--sleep-delay', `${-Math.random() * 32}s`);
+        particle.style.setProperty('--sleep-duration', `${34 + Math.random() * 18}s`);
+        particle.style.setProperty('--sleep-size', `${10 + Math.random() * 8}px`);
+        particle.style.setProperty('--sleep-color', colors[index % colors.length]);
+        root.append(particle);
+      }
+    }
+    function updateSleepScreen() {
+      clearTimeout(sleepWindowTimer);
+      const sleepWindow = getSleepWindow();
+      const layer = $('#sleepScreen');
+      const active = Boolean(ready && !$('#app').hidden && sleepWindow
+        && isWithinSleepWindow(currentMinutes(), sleepWindow));
+      layer.classList.toggle('is-active', active);
+      layer.setAttribute('aria-hidden', String(!active));
+      $('#app').inert = active;
+      $('#overlay').inert = active;
+      if (active) ensureSleepParticles();
+      if (!sleepWindow || !ready || $('#app').hidden) return;
+      const boundary = nextSleepBoundary(sleepWindow);
+      if (boundary) sleepWindowTimer = setTimeout(updateSleepScreen, Math.max(100, boundary.getTime() - Date.now() + 50));
     }
     function validFxDelay(value) {
       return Number.isFinite(value) && value >= 0 && value <= 2147483647;
@@ -2311,6 +2608,37 @@
     function statusForDay(dateKey) {
       return items.find(x => x.PK === 'STATUS#TEAM' && x.SK === `DAILY#${dateKey}`)?.Status || null;
     }
+    function renderClock(value) {
+      const clock = $('#lcdClock');
+      clock.dataset.time = value;
+      clock.setAttribute('aria-label', `Hora local ${value}`);
+      clock.replaceChildren();
+      for (const digit of value) {
+        if (digit === ':') {
+          const colon = el('span', 'clock-colon');
+          colon.append(el('span'), el('span'));
+          clock.append(colon);
+          continue;
+        }
+        const digitNode = el('span', 'clock-digit');
+        digitNode.setAttribute('aria-hidden', 'true');
+        const active = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'][Number(digit)];
+        for (const segment of 'abcdefg') {
+          digitNode.append(el('span', `clock-segment clock-segment-${segment}${active.includes(segment) ? ' is-on' : ''}`));
+        }
+        clock.append(digitNode);
+      }
+    }
+    function updateClock() {
+      clearTimeout(clockTimer);
+      if ($('#app').hidden) return;
+      const now = new Date();
+      const value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if ($('#lcdClock').dataset.time !== value) renderClock(value);
+      const clock = $('#lcdClock');
+      clock.querySelector('.clock-colon')?.classList.toggle('is-off', now.getSeconds() % 2 === 1);
+      clockTimer = setTimeout(updateClock, 1000 - now.getMilliseconds());
+    }
     function renderStatusStrip() {
       const root = $('#statusDays'); root.replaceChildren();
       const today = getTodayKey();
@@ -2462,7 +2790,7 @@
             const extraButton = el('button', 'activity-btn is-extra');
             extraButton.type = 'button'; extraButton.append(icon('sparkles', 'icon'), el('span', 'activity-name', 'Extra'));
             extraButton.dataset.action = 'open-more'; extraButton.dataset.userId = userId;
-            extraButton.dataset.tooltip = 'Actividades extra del equipo\nAbre +MÁS para elegir una actividad del pool global.';
+            extraButton.dataset.tooltip = 'Presiona Extra para ver misiones Extra disponibles\nAbre [+MÁS]';
             list.append(extraButton);
           }
         }
@@ -2555,7 +2883,7 @@
       dayoffButton.setAttribute('aria-pressed', String(dayOff));
 
       const extras = getExtraGoals();
-      $('#extraCount').textContent = `${extras.length} pendientes`;
+      $('#extraCount').textContent = `${extras.length} pendientes*`;
       const extraRoot = $('#extraActivities'); extraRoot.replaceChildren();
       if (!extras.length) extraRoot.append(el('div', 'modal-empty', 'No hay actividades extra pendientes.'));
       for (const goal of extras) {
@@ -2590,7 +2918,8 @@
       const quotaItem = items.find(x => x.PK === `USER#${userId}` && x.SK === 'CONFIG#SETTINGS');
       const minExtra = Math.max(0, Number(quotaItem?.DailyQuota?.minExtra) || 0);
       const extraDone = items.filter(x => x.PK === `USER#${userId}` && x.SK.startsWith(`LOG#${today}#`) && x.GoalSK?.startsWith('GOAL#EXTRA#')).length;
-      $('#quotaLine').textContent = `Mínimo extra diario configurado: ${minExtra} · realizadas hoy: ${extraDone}. El día libre no exige actividades extra.`;
+      $('#quotaLine').textContent = `Mínimo extra diario configurado: ${minExtra} · realizadas hoy: ${extraDone}. *Misiones extra no afectan racha.`;
+      $('#quotaLine2').textContent = `*Misiones extra no afectan racha. Las misiones extra son compartidas: al completarse, dejan de estar disponibles para todo el equipo.`;
       $('#overlay').classList.add('open');
       $('#overlay').setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -2809,6 +3138,7 @@
       try {
         if (!await hasAccess(dataDir)) { requireAccess(); return; }
         const { changed } = await runTransaction(null, () => runCatchUp(CATCH_UP_DAYS));
+        updateSleepScreen();
         if (!changed || $('#app').hidden) return;
         renderAll();
         if (activePopupUser) renderPopup(activePopupUser);
@@ -2822,6 +3152,8 @@
       if (!ready || $('#app').hidden) return;
       handleDayChange();
       renderAll();
+      updateClock();
+      updateSleepScreen();
       scheduleBoundaryRefresh();
       syncFromDisk();
     }
@@ -3013,6 +3345,7 @@
     function showGate(title, message, actions = []) {
       closePopup();
       $('#app').hidden = true;
+      updateSleepScreen();
       $('#gate').hidden = false;
       $('#gateTitle').textContent = title;
       $('#gateMessage').textContent = message;
@@ -3104,6 +3437,8 @@
         bindAppEvents();
       }
       renderAll();
+      updateClock();
+      updateSleepScreen();
       scheduleBoundaryRefresh();
     }
     function bindAppEvents() {
@@ -3148,6 +3483,7 @@
         showGate('No se pudo recuperar la carpeta', describeError(error), [{ label: CONFIGURE_LABEL, run: configureFolder }]);
       }
     }
+    renderClock('00:00');
     boot();
     window.addEventListener('load', refreshIcons, { once: true });
   </script>
