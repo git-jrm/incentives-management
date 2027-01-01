@@ -2685,17 +2685,38 @@
       if (log) {
         const tipParts = [];
         const meta = LOG_META[log.Status];
-        if (meta) tipParts.push(meta.tag);
-        if (log.CompletedAt) {
-          const time = String(log.CompletedAt).match(/T(\d{2}:\d{2})/);
-          if (time) tipParts.push(`Hora: ${time[1]}`);
-        }
-        if (log.Status === 'NOT_DONE') {
-          const lost = log.LostAmount ?? (goal ? amountFor(goal, 'ON_TIME') : 0);
-          tipParts.push(`No ganado: ${formatMoney(lost)}`);
-          if (log.Description) tipParts.push(log.Description);
-        } else if (log.EarnedAmount !== undefined) {
-          tipParts.push(`Incentivo: ${formatMoney(log.EarnedAmount)}`);
+        const activityType = (goal?.SK || log.GoalSK || '').split('#')[1];
+        const isScheduledActivity = activityType === 'WEEKLY' || activityType === 'ANNUAL';
+        if (isScheduledActivity) {
+          const description = String(log.Description || goal?.Description || '').trim();
+          if (log.Status === 'NOT_DONE') {
+            const lost = log.LostAmount ?? (goal ? amountFor(goal, 'ON_TIME') : 0);
+            tipParts.push(`No hecha · No ganado: ${formatMoney(lost)}`);
+          } else {
+            const time = String(log.CompletedAt || '').match(/T(\d{2}:\d{2})/);
+            const status = log.Status === 'ON_TIME' ? 'A tiempo'
+              : log.Status === 'OUT_OF_TIME' ? 'Fuera de horario' : meta?.tag;
+            const summary = [
+              time?.[1],
+              log.EarnedAmount !== undefined ? formatMoney(log.EarnedAmount) : null,
+              status
+            ].filter(Boolean);
+            if (summary.length) tipParts.push(summary.join(' · '));
+          }
+          if (description) tipParts.push(description);
+        } else {
+          if (meta) tipParts.push(meta.tag);
+          if (log.CompletedAt) {
+            const time = String(log.CompletedAt).match(/T(\d{2}:\d{2})/);
+            if (time) tipParts.push(`Hora: ${time[1]}`);
+          }
+          if (log.Status === 'NOT_DONE') {
+            const lost = log.LostAmount ?? (goal ? amountFor(goal, 'ON_TIME') : 0);
+            tipParts.push(`No ganado: ${formatMoney(lost)}`);
+            if (log.Description) tipParts.push(log.Description);
+          } else if (log.EarnedAmount !== undefined) {
+            tipParts.push(`Incentivo: ${formatMoney(log.EarnedAmount)}`);
+          }
         }
         button.dataset.tooltip = tipParts.join('\n');
         button.classList.add('is-readonly');
@@ -2714,17 +2735,22 @@
         return button;
       }
 
-      let tip = [];
-      if (validTimeBlock(goal)) {
-        tip.push(`Horario: ${goal.TimeBlock.start}–${goal.TimeBlock.end}`);
+      const type = goal.SK.split('#')[1];
+      const description = String(goal.Description || '').trim();
+      const amount = formatMoney(amountFor(goal, 'ON_TIME'));
+      const tip = [];
+      if (type === 'ANNUAL') {
+        if (description) tip.push(description);
+        tip.push(amount);
+      } else {
         if (dateKey === getTodayKey() && isBeforeBlock(goal)) tip.push(timeUntilLabel(goal.TimeBlock.start));
+        if (validTimeBlock(goal)) tip.push(`${goal.TimeBlock.start}–${goal.TimeBlock.end} · ${amount}`);
+        else tip.push(amount);
+        if (description) tip.push(description);
       }
-      if (goal.Description) tip.push(goal.Description);
-      tip.push(`Incentivo: ${formatMoney(amountFor(goal, 'ON_TIME'))}`);
       button.dataset.tooltip = tip.join('\n');
 
       // ANNUAL: todo el día. WEEKLY: solo dentro del bloque horario (inclusive).
-      const type = goal.SK.split('#')[1];
       const now = currentMinutes();
       const inWeeklyBlock = type === 'WEEKLY' && validTimeBlock(goal)
         && now >= minutesOfTime(goal.TimeBlock.start)

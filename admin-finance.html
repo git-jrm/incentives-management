@@ -285,9 +285,14 @@
 
         .goal-actions {
             display: flex;
+            gap: 8px;
             justify-content: flex-end;
             padding: 12px 16px;
             border-top: 1px solid var(--line);
+        }
+
+        .goal-actions button {
+            width: auto;
         }
 
         .delete-selected {
@@ -299,6 +304,67 @@
 
         .delete-selected:hover {
             background: #a93c47;
+        }
+
+        .update-goals {
+            padding: 8px 12px;
+            background: #27845a;
+            box-shadow: none;
+            font-size: 12px;
+        }
+
+        .update-goals:hover {
+            background: #1e6d49;
+        }
+
+        .adjustment-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .adjust-button {
+            display: inline-grid;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid #dce2ed;
+            border-radius: 50%;
+            color: #46536b;
+            background: #fff;
+            box-shadow: none;
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .adjust-button:hover {
+            color: #3449ae;
+            background: #f1f3ff;
+        }
+
+        .adjust-button:disabled {
+            display: none;
+        }
+
+        .changed-up {
+            color: #247353 !important;
+            font-weight: 750;
+        }
+
+        .changed-down {
+            color: #bd4651 !important;
+            font-weight: 750;
+        }
+
+        .goal-total {
+            background: #f7f8ff;
+            font-weight: 750;
+        }
+
+        .goal-total td:nth-child(3) {
+            color: #3449ae;
+            text-align: left;
         }
 
         .delete-one {
@@ -315,6 +381,33 @@
 
         .delete-one:hover {
             background: #fff0f1;
+        }
+
+        .schedule-icon {
+            width: 22px;
+            height: 22px;
+            padding: 3px;
+            border-radius: 6px;
+            color: #596780;
+            background: transparent;
+            box-shadow: none;
+            vertical-align: middle;
+        }
+
+        .schedule-icon:hover {
+            color: #3449ae;
+            background: #f1f3ff;
+        }
+
+        .schedule-icon svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 1.7;
         }
 
         @media (max-width: 600px) {
@@ -372,6 +465,7 @@
     <script>
         'use strict';
 
+        const WEEKS_PER_MONTH_AVG = 4.33;
         const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
         const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
         const LOG_FILE = /^incentives-log-(\d{4}-\d{2}-\d{2})\.json$/;
@@ -388,6 +482,7 @@
         let currentMonths = [];
         const selectedGoals = new Set();
         const goalSorts = new Map();
+        const goalAdjustments = new Map();
 
         function openHandleDb() {
             return new Promise((resolve, reject) => {
@@ -593,6 +688,7 @@
 
         function goalSortValue(goal, key) {
             const type = goal.SK?.split('#')[1] || '';
+            const adjusted = adjustedGoal(goal);
             const values = {
                 type,
                 name: goal.Name || '',
@@ -603,11 +699,87 @@
                     : type === 'ANNUAL'
                         ? `Meses ${(goal.Schedule?.months || []).join(', ')}; días ${(goal.Schedule?.daysOfMonth || []).join(', ')}`
                         : '',
-                amount: type === 'WEEKLY' ? goal.Amounts?.onTime : goal.Amount,
+                delta: adjusted.delta,
+                max: adjusted.max,
+                min: goalMonthlyMin(goal),
+                amount: adjusted.amount,
                 outOfTime: goal.Amounts?.outOfTime,
                 status: goal.Status || ''
             };
             return values[key];
+        }
+
+        function goalMonthlyMax(goal) {
+            const type = goal.SK?.split('#')[1];
+            if (type === 'WEEKLY') {
+                const days = goal.Schedule?.days;
+                const amount = goal.Amounts?.onTime;
+                return Array.isArray(days) && isAmount(amount)
+                    ? new Set(days).size * WEEKS_PER_MONTH_AVG * amount
+                    : null;
+            }
+            if (type === 'ANNUAL') {
+                const months = goal.Schedule?.months;
+                const daysOfMonth = goal.Schedule?.daysOfMonth;
+                const amount = goal.Amount;
+                return Array.isArray(months) && Array.isArray(daysOfMonth) && isAmount(amount)
+                    ? new Set(months).size * new Set(daysOfMonth).size * amount / 12
+                    : null;
+            }
+            return null;
+        }
+
+        function goalMonthlyMin(goal) {
+            const type = goal.SK?.split('#')[1];
+            if (type !== 'WEEKLY') return null;
+
+            const days = goal.Schedule?.days;
+            const amount = goal.Amounts?.outOfTime;
+            return Array.isArray(days) && isAmount(amount)
+                ? new Set(days).size * WEEKS_PER_MONTH_AVG * amount
+                : null;
+        }
+
+        function goalKey(goal) {
+            return `${goal.PK}|${goal.SK}`;
+        }
+
+        function goalAmount(goal) {
+            return goal.SK?.split('#')[1] === 'WEEKLY' ? goal.Amounts?.onTime : goal.Amount;
+        }
+
+        function adjustedGoal(goal) {
+            const adjustment = goalAdjustments.get(goalKey(goal));
+            if (!adjustment) return { amount: goalAmount(goal), max: goalMonthlyMax(goal), delta: 0 };
+            const adjusted = goal.SK?.split('#')[1] === 'WEEKLY'
+                ? { ...goal, Amounts: { ...goal.Amounts, onTime: adjustment.amount } }
+                : { ...goal, Amount: adjustment.amount };
+            const max = goalMonthlyMax(adjusted);
+            return { amount: adjustment.amount, max, delta: isAmount(max) ? max - adjustment.originalMax : 0 };
+        }
+
+        function adjustGoal(goal, amountDelta) {
+            if (goal.Status === 'DELETED' || !isAmount(goalAmount(goal)) || !isAmount(goalMonthlyMax(goal))) return;
+            const key = goalKey(goal);
+            const existing = goalAdjustments.get(key);
+            const adjustment = existing || {
+                originalAmount: goalAmount(goal),
+                originalMax: goalMonthlyMax(goal),
+                amount: goalAmount(goal)
+            };
+            adjustment.amount += amountDelta;
+            if (adjustment.amount === adjustment.originalAmount) goalAdjustments.delete(key);
+            else goalAdjustments.set(key, adjustment);
+            refreshGoalTable(goal.PK);
+        }
+
+        function changedClass(current, original) {
+            if (!isAmount(current) || !isAmount(original) || current === original) return '';
+            return current > original ? 'changed-up' : 'changed-down';
+        }
+
+        function formatAdjustment(value) {
+            return value === 0 ? '0' : money.format(value);
         }
 
         function createGoalsTable(userId, goals) {
@@ -625,21 +797,24 @@
             const table = document.createElement('table');
             const columns = [
                 { label: '', key: null },
-                { label: 'GoalType', key: 'type' },
+                { label: 'Type', key: 'type' },
                 { label: 'Name', key: 'name' },
-                { label: 'start', key: 'start' },
-                { label: 'end', key: 'end' },
-                { label: 'Schedule.days', key: 'schedule' },
-                { label: 'onTime/Amount', key: 'amount' },
+                { label: 'start/end', key: 'start' },
+                { label: 'days', key: 'schedule' },
+                { label: 'REAJUSTE', key: 'delta' },
+                { label: 'MaxProyectado', key: 'max' },
+                { label: 'onTime', key: 'amount' },
+                { label: 'MinProyectado', key: 'min' },
                 { label: 'outOfTime', key: 'outOfTime' },
                 { label: 'Status', key: 'status' },
                 { label: 'Eliminar', key: null }
             ];
-            const sort = goalSorts.get(userId) || { key: 'amount', direction: 'desc' };
+            const sort = goalSorts.get(userId) || { key: 'max', direction: 'desc' };
             goalSorts.set(userId, sort);
+            const sortValues = new Map(goals.map(goal => [goal, goalSortValue(goal, sort.key)]));
             const sortedGoals = [...goals].sort((left, right) => {
-                const a = goalSortValue(left, sort.key);
-                const b = goalSortValue(right, sort.key);
+                const a = sortValues.get(left);
+                const b = sortValues.get(right);
                 const comparison = typeof a === 'number' && typeof b === 'number'
                     ? a - b
                     : String(a ?? '').localeCompare(String(b ?? ''), 'es', { numeric: true, sensitivity: 'base' });
@@ -662,7 +837,7 @@
                     button.setAttribute('aria-label', `Ordenar ${column.label} ${active && sort.direction === 'asc' ? 'descendentemente' : 'ascendentemente'}`);
                     button.title = button.getAttribute('aria-label');
                     button.addEventListener('click', () => {
-                        const next = goalSorts.get(userId) || { key: 'amount', direction: 'desc' };
+                        const next = goalSorts.get(userId) || { key: 'max', direction: 'desc' };
                         if (next.key === column.key) next.direction = next.direction === 'asc' ? 'desc' : 'asc';
                         else {
                             next.key = column.key;
@@ -695,19 +870,81 @@
                 });
                 selectionCell.append(checkbox);
 
-                const type = goal.SK?.split('#')[1] || 'N/A';
-                const amount = type === 'WEEKLY' ? goal.Amounts?.onTime : goal.Amount;
-                const cells = [
-                    type,
-                    goal.Name || 'N/A',
-                    goal.TimeBlock?.start || '—',
-                    goal.TimeBlock?.end || '—',
-                    goalSortValue(goal, 'schedule') || '—',
-                    isAmount(amount) ? money.format(amount) : 'N/A',
+                const fullType = goal.SK?.split('#')[1] || 'N/A';
+                const adjusted = adjustedGoal(goal);
+                const amount = adjusted.amount;
+                const typeCell = row.insertCell();
+                typeCell.textContent = fullType.slice(0, 2);
+                typeCell.title = fullType;
+
+                const nameCell = row.insertCell();
+                const fullName = goal.Name || 'N/A';
+                nameCell.textContent = fullName.length > 9 ? `${fullName.slice(0, 9)}...` : fullName;
+                nameCell.title = fullName;
+
+                const timeCell = row.insertCell();
+                timeCell.textContent = `${goal.TimeBlock?.start || '—'}/${goal.TimeBlock?.end || '—'}`;
+
+                const scheduleCell = row.insertCell();
+                const schedule = goalSortValue(goal, 'schedule');
+                if (schedule) {
+                    const scheduleButton = document.createElement('button');
+                    scheduleButton.type = 'button';
+                    scheduleButton.className = 'schedule-icon';
+                    scheduleButton.title = schedule;
+                    scheduleButton.setAttribute('aria-label', `Días programados: ${schedule}`);
+                    scheduleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M7.5 12.5h.01M12 12.5h.01M16.5 12.5h.01M7.5 16h.01M12 16h.01"/></svg>';
+                    scheduleCell.append(scheduleButton);
+                } else {
+                    scheduleCell.textContent = '—';
+                }
+
+                const adjustmentCell = row.insertCell();
+                adjustmentCell.textContent = formatAdjustment(adjusted.delta);
+                adjustmentCell.className = changedClass(adjusted.delta, 0);
+
+                const maxCell = row.insertCell();
+                const monthlyMax = adjusted.max;
+                maxCell.textContent = isAmount(monthlyMax) ? money.format(monthlyMax) : 'N/A';
+                maxCell.className = changedClass(monthlyMax, goalMonthlyMax(goal));
+
+                const amountCell = row.insertCell();
+                if (isAmount(amount)) {
+                    const controls = document.createElement('span');
+                    controls.className = 'adjustment-controls';
+                    const decreaseButton = document.createElement('button');
+                    decreaseButton.type = 'button';
+                    decreaseButton.className = 'adjust-button';
+                    decreaseButton.textContent = '−';
+                    decreaseButton.title = 'Restar 10';
+                    decreaseButton.setAttribute('aria-label', `Restar 10 a ${goal.Name || goal.SK}`);
+                    decreaseButton.disabled = goal.Status === 'DELETED' || !isAmount(monthlyMax);
+                    decreaseButton.addEventListener('click', () => adjustGoal(goal, -10));
+                    const amountText = document.createElement('span');
+                    amountText.textContent = money.format(amount);
+                    amountText.className = changedClass(amount, goalAmount(goal));
+                    const increaseButton = document.createElement('button');
+                    increaseButton.type = 'button';
+                    increaseButton.className = 'adjust-button';
+                    increaseButton.textContent = '+';
+                    increaseButton.title = 'Sumar 10';
+                    increaseButton.setAttribute('aria-label', `Sumar 10 a ${goal.Name || goal.SK}`);
+                    increaseButton.disabled = goal.Status === 'DELETED' || !isAmount(monthlyMax);
+                    increaseButton.addEventListener('click', () => adjustGoal(goal, 10));
+                    controls.append(decreaseButton, amountText, increaseButton);
+                    amountCell.append(controls);
+                } else {
+                    amountCell.textContent = 'N/A';
+                }
+
+                const minCell = row.insertCell();
+                const monthlyMin = goalMonthlyMin(goal);
+                minCell.textContent = isAmount(monthlyMin) ? money.format(monthlyMin) : 'N/A';
+
+                [
                     isAmount(goal.Amounts?.outOfTime) ? money.format(goal.Amounts.outOfTime) : '—',
                     goal.Status || 'N/A'
-                ];
-                cells.forEach((value, index) => {
+                ].forEach(value => {
                     const cell = row.insertCell();
                     cell.textContent = value;
                 });
@@ -726,6 +963,32 @@
                 }
             });
 
+            const totalRow = table.createTFoot().insertRow();
+            totalRow.className = 'goal-total';
+            const totalValues = goals.reduce((totals, goal) => {
+                const adjusted = adjustedGoal(goal);
+                const monthlyMin = goalMonthlyMin(goal);
+                if (isAmount(adjusted.delta)) totals.delta += adjusted.delta;
+                if (isAmount(adjusted.max)) totals.max += adjusted.max;
+                if (isAmount(monthlyMin)) totals.min += monthlyMin;
+                return totals;
+            }, { delta: 0, max: 0, min: 0 });
+            const totalSelectionCell = totalRow.insertCell();
+            totalSelectionCell.textContent = '';
+            totalRow.insertCell().textContent = '';
+            totalRow.insertCell().textContent = 'TOTAL';
+            totalRow.insertCell().textContent = '';
+            totalRow.insertCell().textContent = '';
+            const totalAdjustmentCell = totalRow.insertCell();
+            totalAdjustmentCell.textContent = formatAdjustment(totalValues.delta);
+            totalAdjustmentCell.className = changedClass(totalValues.delta, 0);
+            totalRow.insertCell().textContent = money.format(totalValues.max);
+            totalRow.insertCell().textContent = '';
+            totalRow.insertCell().textContent = money.format(totalValues.min);
+            totalRow.insertCell().textContent = '';
+            totalRow.insertCell().textContent = '';
+            totalRow.insertCell().textContent = '';
+
             tableWrap.append(table);
             card.append(tableWrap);
             const actions = document.createElement('div');
@@ -734,10 +997,20 @@
             deleteButton.type = 'button';
             deleteButton.className = 'delete-selected';
             deleteButton.textContent = 'Eliminar selección';
-            deleteButton.hidden = true;
             deleteButton.dataset.userId = userId;
             deleteButton.addEventListener('click', () => deleteSelectedGoals(userId));
+            const selectedCount = goals.filter(goal => selectedGoals.has(goalKey(goal))).length;
+            deleteButton.hidden = selectedCount < 2;
+            deleteButton.textContent = `Eliminar selección (${selectedCount})`;
             actions.append(deleteButton);
+            const updateButton = document.createElement('button');
+            updateButton.type = 'button';
+            updateButton.className = 'update-goals';
+            updateButton.textContent = 'Actualizar metas';
+            updateButton.hidden = !goals.some(goal => goalAdjustments.has(goalKey(goal)));
+            updateButton.dataset.userId = userId;
+            updateButton.addEventListener('click', () => saveGoalAdjustments(userId));
+            actions.append(updateButton);
             card.append(actions);
             return card;
         }
@@ -778,13 +1051,50 @@
                 await writable.write(`${JSON.stringify(updatedGoals, null, 2)}\n`);
                 await writable.close();
                 currentData.goals = updatedGoals;
-                goalsToDelete.forEach(goal => selectedGoals.delete(`${goal.PK}|${goal.SK}`));
+                goalsToDelete.forEach(goal => {
+                    selectedGoals.delete(goalKey(goal));
+                    goalAdjustments.delete(goalKey(goal));
+                });
                 render(currentData, currentMonths);
                 $('#message').dataset.state = 'success';
                 $('#message').textContent = `${goalsToDelete.length} ${goalsToDelete.length === 1 ? 'meta marcada' : 'metas marcadas'} como DELETED. index.html solo muestra metas con Status ACTIVE.`;
             } catch (error) {
                 $('#message').dataset.state = 'error';
                 $('#message').textContent = `No se pudo actualizar incentives-goal.json: ${error.message}`;
+                if (button) button.disabled = false;
+            }
+        }
+
+        async function saveGoalAdjustments(userId) {
+            const updates = [...goalAdjustments.entries()].filter(([key]) => key.startsWith(`${userId}|`));
+            if (!updates.length || !window.confirm(`¿Actualizar ${updates.length} ${updates.length === 1 ? 'meta' : 'metas'} con los montos simulados?`)) return;
+            const button = [...document.querySelectorAll('.update-goals')].find(item => item.dataset.userId === userId);
+            if (button) button.disabled = true;
+            try {
+                const permission = await currentDirectory.requestPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') throw new Error('Se necesita permiso de lectura y escritura para actualizar incentives-goal.json.');
+                const latestGoals = await readJson(currentDirectory, 'incentives-goal.json');
+                const adjustments = new Map(updates);
+                const updatedGoals = latestGoals.map(goal => {
+                    const adjustment = adjustments.get(goalKey(goal));
+                    if (!adjustment) return goal;
+                    if (goal.SK?.split('#')[1] === 'WEEKLY') {
+                        return { ...goal, Amounts: { ...goal.Amounts, onTime: adjustment.amount } };
+                    }
+                    return { ...goal, Amount: adjustment.amount };
+                });
+                const file = await currentDirectory.getFileHandle('incentives-goal.json');
+                const writable = await file.createWritable();
+                await writable.write(`${JSON.stringify(updatedGoals, null, 2)}\n`);
+                await writable.close();
+                updates.forEach(([key]) => goalAdjustments.delete(key));
+                currentData.goals = updatedGoals;
+                render(currentData, currentMonths);
+                $('#message').dataset.state = 'success';
+                $('#message').textContent = `${updates.length} ${updates.length === 1 ? 'meta actualizada' : 'metas actualizadas'} en incentives-goal.json.`;
+            } catch (error) {
+                $('#message').dataset.state = 'error';
+                $('#message').textContent = `No se pudieron actualizar las metas: ${error.message}`;
                 if (button) button.disabled = false;
             }
         }
@@ -819,6 +1129,7 @@
             const records = await loadRecords(directory, months);
             currentDirectory = directory;
             selectedGoals.clear();
+            goalAdjustments.clear();
             render(records, months);
             message.dataset.state = 'success';
             message.textContent = `Datos cargados desde «${directory.name}». Período: ${months[0].label} – ${months[3].label}.`;
