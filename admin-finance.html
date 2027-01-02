@@ -199,14 +199,6 @@
             font-weight: 650;
         }
 
-        tbody tr:last-child {
-            background: #f7f8ff;
-        }
-
-        tbody tr:last-child th {
-            color: #3449ae;
-        }
-
         .na {
             color: #9aa4b5;
         }
@@ -278,7 +270,7 @@
             vertical-align: middle;
         }
 
-        .deleted-goal {
+        .inactive-goal {
             color: #8993a3;
             background: #f6f7f9;
         }
@@ -344,7 +336,12 @@
         }
 
         .adjust-button:disabled {
-            display: none;
+            color: #b8bec8;
+            border-color: #e6e9ee;
+            background: #f6f7f9;
+            box-shadow: none;
+            opacity: 1;
+            cursor: not-allowed;
         }
 
         .changed-up {
@@ -410,6 +407,54 @@
             stroke-width: 1.7;
         }
 
+        .status-switch {
+            display: inline-flex;
+            width: 42px;
+            height: 26px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            box-shadow: none;
+            vertical-align: middle;
+        }
+
+        .status-switch:hover {
+            background: transparent;
+        }
+
+        .status-switch-track {
+            position: relative;
+            display: block;
+            width: 38px;
+            height: 22px;
+            border-radius: 999px;
+            background: #aeb6c2;
+            transition: background-color .18s ease;
+        }
+
+        .status-switch[aria-checked="true"] .status-switch-track {
+            background: #34C759;
+        }
+
+        .status-switch-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px #1d294033;
+            transition: transform .18s ease;
+        }
+
+        .status-switch[aria-checked="true"] .status-switch-thumb {
+            transform: translateX(16px);
+        }
+
         @media (max-width: 600px) {
             main {
                 padding: 26px 14px 40px;
@@ -444,9 +489,8 @@
     <main>
         <header class="topbar">
             <div>
-                <p class="eyebrow">Incentives Management · Administración</p>
-                <h1>Resumen financiero</h1>
-                <p class="subtitle">Montos del equipo y de cada usuario para los últimos cuatro meses.</p>
+                <p class="eyebrow">Administración · Incentivos mensuales</p>
+                <h1 id="period-title">Período: últimos cuatro meses</h1>
             </div>
             <div class="folder-actions">
                 <button id="load-data" type="button">Seleccionar carpeta de datos</button>
@@ -454,7 +498,7 @@
                     guardada</button>
             </div>
         </header>
-        <p id="message" role="status" aria-live="polite">Selecciona la carpeta incentives-data para cargar metas,
+        <p id="message" role="status" aria-live="polite" hidden>Selecciona la carpeta incentives-data para cargar metas,
             configuración y registros.</p>
         <section id="tables" class="tables" aria-live="polite"></section>
         <p class="note">El monto real máximo suma lo ya ganado y las actividades planificadas aún posibles durante el
@@ -483,6 +527,7 @@
         const selectedGoals = new Set();
         const goalSorts = new Map();
         const goalAdjustments = new Map();
+        const pendingGoalActivations = new Set();
 
         function openHandleDb() {
             return new Promise((resolve, reject) => {
@@ -750,25 +795,41 @@
 
         function adjustedGoal(goal) {
             const adjustment = goalAdjustments.get(goalKey(goal));
-            if (!adjustment) return { amount: goalAmount(goal), max: goalMonthlyMax(goal), delta: 0 };
+            if (!adjustment) return {
+                amount: goalAmount(goal),
+                max: goalMonthlyMax(goal),
+                delta: 0,
+                originalAmount: goalAmount(goal),
+                originalMax: goalMonthlyMax(goal)
+            };
             const adjusted = goal.SK?.split('#')[1] === 'WEEKLY'
                 ? { ...goal, Amounts: { ...goal.Amounts, onTime: adjustment.amount } }
                 : { ...goal, Amount: adjustment.amount };
             const max = goalMonthlyMax(adjusted);
-            return { amount: adjustment.amount, max, delta: isAmount(max) ? max - adjustment.originalMax : 0 };
+            return {
+                amount: adjustment.amount,
+                max,
+                delta: isAmount(max) ? max - adjustment.originalMax : 0,
+                originalAmount: adjustment.originalAmount,
+                originalMax: adjustment.originalMax
+            };
         }
 
         function adjustGoal(goal, amountDelta) {
-            if (goal.Status === 'DELETED' || !isAmount(goalAmount(goal)) || !isAmount(goalMonthlyMax(goal))) return;
             const key = goalKey(goal);
+            const isPendingActivation = pendingGoalActivations.has(key);
+            if (goal.Status !== 'ACTIVE' && !isPendingActivation) return;
+            if (!isAmount(goalAmount(goal)) || !isAmount(goalMonthlyMax(goal))) return;
             const existing = goalAdjustments.get(key);
             const adjustment = existing || {
                 originalAmount: goalAmount(goal),
                 originalMax: goalMonthlyMax(goal),
                 amount: goalAmount(goal)
             };
-            adjustment.amount += amountDelta;
-            if (adjustment.amount === adjustment.originalAmount) goalAdjustments.delete(key);
+            adjustment.amount = isPendingActivation
+                ? Math.max(0, adjustment.amount + amountDelta)
+                : adjustment.amount + amountDelta;
+            if (adjustment.amount === adjustment.originalAmount && !isPendingActivation) goalAdjustments.delete(key);
             else goalAdjustments.set(key, adjustment);
             refreshGoalTable(goal.PK);
         }
@@ -800,14 +861,13 @@
                 { label: 'Type', key: 'type' },
                 { label: 'Name', key: 'name' },
                 { label: 'start/end', key: 'start' },
-                { label: 'days', key: 'schedule' },
+                { label: 'cal', key: 'schedule' },
                 { label: 'REAJUSTE', key: 'delta' },
                 { label: 'MaxProyectado', key: 'max' },
                 { label: 'onTime', key: 'amount' },
                 { label: 'MinProyectado', key: 'min' },
                 { label: 'outOfTime', key: 'outOfTime' },
-                { label: 'Status', key: 'status' },
-                { label: 'Eliminar', key: null }
+                { label: 'Status', key: 'status' }
             ];
             const sort = goalSorts.get(userId) || { key: 'max', direction: 'desc' };
             goalSorts.set(userId, sort);
@@ -854,14 +914,16 @@
             const body = table.createTBody();
             sortedGoals.forEach(goal => {
                 const row = body.insertRow();
-                if (goal.Status === 'DELETED') row.classList.add('deleted-goal');
+                const key = goalKey(goal);
+                const isPendingActivation = pendingGoalActivations.has(key);
+                const isInactive = goal.Status !== 'ACTIVE';
+                if (isInactive) row.classList.add('inactive-goal');
                 const selectionCell = row.insertCell();
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
                 checkbox.className = 'select-goal';
                 checkbox.setAttribute('aria-label', `Seleccionar ${goal.Name || goal.SK}`);
-                checkbox.disabled = goal.Status === 'DELETED';
-                const key = `${goal.PK}|${goal.SK}`;
+                checkbox.disabled = isInactive;
                 checkbox.checked = selectedGoals.has(key);
                 checkbox.addEventListener('change', () => {
                     if (checkbox.checked) selectedGoals.add(key);
@@ -906,7 +968,7 @@
                 const maxCell = row.insertCell();
                 const monthlyMax = adjusted.max;
                 maxCell.textContent = isAmount(monthlyMax) ? money.format(monthlyMax) : 'N/A';
-                maxCell.className = changedClass(monthlyMax, goalMonthlyMax(goal));
+                maxCell.className = changedClass(monthlyMax, adjusted.originalMax);
 
                 const amountCell = row.insertCell();
                 if (isAmount(amount)) {
@@ -916,20 +978,20 @@
                     decreaseButton.type = 'button';
                     decreaseButton.className = 'adjust-button';
                     decreaseButton.textContent = '−';
-                    decreaseButton.title = 'Restar 10';
+                    decreaseButton.title = isInactive && !isPendingActivation ? (goal.Status || 'N/A') : 'Restar 10';
                     decreaseButton.setAttribute('aria-label', `Restar 10 a ${goal.Name || goal.SK}`);
-                    decreaseButton.disabled = goal.Status === 'DELETED' || !isAmount(monthlyMax);
+                    decreaseButton.disabled = (isInactive && !isPendingActivation) || !isAmount(monthlyMax);
                     decreaseButton.addEventListener('click', () => adjustGoal(goal, -10));
                     const amountText = document.createElement('span');
                     amountText.textContent = money.format(amount);
-                    amountText.className = changedClass(amount, goalAmount(goal));
+                    amountText.className = changedClass(amount, adjusted.originalAmount);
                     const increaseButton = document.createElement('button');
                     increaseButton.type = 'button';
                     increaseButton.className = 'adjust-button';
                     increaseButton.textContent = '+';
-                    increaseButton.title = 'Sumar 10';
+                    increaseButton.title = isInactive && !isPendingActivation ? (goal.Status || 'N/A') : 'Sumar 10';
                     increaseButton.setAttribute('aria-label', `Sumar 10 a ${goal.Name || goal.SK}`);
-                    increaseButton.disabled = goal.Status === 'DELETED' || !isAmount(monthlyMax);
+                    increaseButton.disabled = (isInactive && !isPendingActivation) || !isAmount(monthlyMax);
                     increaseButton.addEventListener('click', () => adjustGoal(goal, 10));
                     controls.append(decreaseButton, amountText, increaseButton);
                     amountCell.append(controls);
@@ -941,26 +1003,24 @@
                 const monthlyMin = goalMonthlyMin(goal);
                 minCell.textContent = isAmount(monthlyMin) ? money.format(monthlyMin) : 'N/A';
 
-                [
-                    isAmount(goal.Amounts?.outOfTime) ? money.format(goal.Amounts.outOfTime) : '—',
-                    goal.Status || 'N/A'
-                ].forEach(value => {
-                    const cell = row.insertCell();
-                    cell.textContent = value;
-                });
-                const actionCell = row.insertCell();
-                if (goal.Status === 'DELETED') {
-                    actionCell.textContent = '—';
-                } else {
-                    const deleteButton = document.createElement('button');
-                    deleteButton.type = 'button';
-                    deleteButton.className = 'delete-one';
-                    deleteButton.textContent = '×';
-                    deleteButton.title = `Eliminar ${goal.Name || goal.SK}`;
-                    deleteButton.setAttribute('aria-label', deleteButton.title);
-                    deleteButton.addEventListener('click', () => deleteGoals([goal], `¿Eliminar «${goal.Name || goal.SK}»? Solo se cambiará su Status a DELETED.`));
-                    actionCell.append(deleteButton);
-                }
+                const outOfTimeCell = row.insertCell();
+                outOfTimeCell.textContent = isAmount(goal.Amounts?.outOfTime)
+                    ? money.format(goal.Amounts.outOfTime)
+                    : '—';
+
+                const statusCell = row.insertCell();
+                const statusButton = document.createElement('button');
+                statusButton.type = 'button';
+                statusButton.className = 'status-switch';
+                statusButton.setAttribute('role', 'switch');
+                statusButton.setAttribute('aria-checked', String(goal.Status === 'ACTIVE' || isPendingActivation));
+                statusButton.title = isPendingActivation
+                    ? `Activación pendiente; Status guardado: ${goal.Status || 'N/A'}`
+                    : `Status guardado actualmente: ${goal.Status || 'N/A'}`;
+                statusButton.setAttribute('aria-label', `${goal.Status === 'ACTIVE' || isPendingActivation ? 'Desactivar' : 'Activar'} ${goal.Name || goal.SK}`);
+                statusButton.innerHTML = '<span class="status-switch-track" aria-hidden="true"><span class="status-switch-thumb"></span></span>';
+                statusButton.addEventListener('click', () => toggleGoalStatus(goal, statusButton));
+                statusCell.append(statusButton);
             });
 
             const totalRow = table.createTFoot().insertRow();
@@ -969,8 +1029,8 @@
                 const adjusted = adjustedGoal(goal);
                 const monthlyMin = goalMonthlyMin(goal);
                 if (isAmount(adjusted.delta)) totals.delta += adjusted.delta;
-                if (isAmount(adjusted.max)) totals.max += adjusted.max;
-                if (isAmount(monthlyMin)) totals.min += monthlyMin;
+                if ((goal.Status === 'ACTIVE' || pendingGoalActivations.has(goalKey(goal))) && isAmount(adjusted.max)) totals.max += adjusted.max;
+                if (goal.Status === 'ACTIVE' && isAmount(monthlyMin)) totals.min += monthlyMin;
                 return totals;
             }, { delta: 0, max: 0, min: 0 });
             const totalSelectionCell = totalRow.insertCell();
@@ -985,7 +1045,6 @@
             totalRow.insertCell().textContent = money.format(totalValues.max);
             totalRow.insertCell().textContent = '';
             totalRow.insertCell().textContent = money.format(totalValues.min);
-            totalRow.insertCell().textContent = '';
             totalRow.insertCell().textContent = '';
             totalRow.insertCell().textContent = '';
 
@@ -1007,7 +1066,7 @@
             updateButton.type = 'button';
             updateButton.className = 'update-goals';
             updateButton.textContent = 'Actualizar metas';
-            updateButton.hidden = !goals.some(goal => goalAdjustments.has(goalKey(goal)));
+            updateButton.hidden = !goals.some(goal => goalAdjustments.has(goalKey(goal)) || pendingGoalActivations.has(goalKey(goal)));
             updateButton.dataset.userId = userId;
             updateButton.addEventListener('click', () => saveGoalAdjustments(userId));
             actions.append(updateButton);
@@ -1033,6 +1092,64 @@
             const selected = currentData.goals.filter(goal => goal.PK === userId && selectedGoals.has(`${goal.PK}|${goal.SK}`));
             if (selected.length < 2) return;
             await deleteGoals(selected, `¿Eliminar ${selected.length} metas seleccionadas? Solo se cambiará su Status a DELETED.`);
+        }
+
+        async function toggleGoalStatus(goal, button) {
+            const isActive = goal.Status === 'ACTIVE';
+            const key = goalKey(goal);
+            if (!isActive) {
+                if (pendingGoalActivations.has(key)) {
+                    pendingGoalActivations.delete(key);
+                    goalAdjustments.delete(key);
+                    refreshGoalTable(goal.PK);
+                    $('#message').dataset.state = '';
+                    $('#message').textContent = `Activación pendiente de «${goal.Name || goal.SK}» cancelada; no se guardaron cambios.`;
+                    return;
+                }
+
+                pendingGoalActivations.add(key);
+                if (isAmount(goalAmount(goal))) {
+                    goalAdjustments.set(key, {
+                        backupAmount: goalAmount(goal),
+                        backupMax: goalMonthlyMax(goal),
+                        originalAmount: 0,
+                        originalMax: 0,
+                        amount: goalAmount(goal)
+                    });
+                }
+                refreshGoalTable(goal.PK);
+                $('#message').dataset.state = '';
+                $('#message').textContent = `«${goal.Name || goal.SK}» está pendiente de activación. Confirma con “Actualizar metas” para guardar.`;
+                return;
+            }
+            const nextStatus = isActive ? 'DISABLED' : 'ACTIVE';
+            const action = isActive ? 'desactivar' : 'activar';
+            const name = goal.Name || goal.SK;
+            if (!window.confirm(`¿Desea ${action} «${name}»? Solo se cambiará su Status a ${nextStatus}.`)) return;
+
+            button.disabled = true;
+            try {
+                const permission = await currentDirectory.requestPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') throw new Error('Se necesita permiso de lectura y escritura para actualizar incentives-goal.json.');
+                const latestGoals = await readJson(currentDirectory, 'incentives-goal.json');
+                const updatedGoals = latestGoals.map(item =>
+                    item.PK === goal.PK && item.SK === goal.SK
+                        ? { ...item, Status: nextStatus }
+                        : item
+                );
+                const file = await currentDirectory.getFileHandle('incentives-goal.json');
+                const writable = await file.createWritable();
+                await writable.write(`${JSON.stringify(updatedGoals, null, 2)}\n`);
+                await writable.close();
+                currentData.goals = updatedGoals;
+                render(currentData, currentMonths);
+                $('#message').dataset.state = 'success';
+                $('#message').textContent = `«${name}» quedó ${nextStatus}. Solo se cambió su Status.`;
+            } catch (error) {
+                $('#message').dataset.state = 'error';
+                $('#message').textContent = `No se pudo actualizar el Status de «${name}»: ${error.message}`;
+                button.disabled = false;
+            }
         }
 
         async function deleteGoals(goalsToDelete, confirmation) {
@@ -1066,8 +1183,10 @@
         }
 
         async function saveGoalAdjustments(userId) {
+            const pendingKeys = [...pendingGoalActivations].filter(key => key.startsWith(`${userId}|`));
             const updates = [...goalAdjustments.entries()].filter(([key]) => key.startsWith(`${userId}|`));
-            if (!updates.length || !window.confirm(`¿Actualizar ${updates.length} ${updates.length === 1 ? 'meta' : 'metas'} con los montos simulados?`)) return;
+            const updateKeys = new Set([...updates.map(([key]) => key), ...pendingKeys]);
+            if (!updateKeys.size || !window.confirm(`¿Actualizar ${updateKeys.size} ${updateKeys.size === 1 ? 'meta' : 'metas'} con los montos simulados?`)) return;
             const button = [...document.querySelectorAll('.update-goals')].find(item => item.dataset.userId === userId);
             if (button) button.disabled = true;
             try {
@@ -1076,22 +1195,30 @@
                 const latestGoals = await readJson(currentDirectory, 'incentives-goal.json');
                 const adjustments = new Map(updates);
                 const updatedGoals = latestGoals.map(goal => {
-                    const adjustment = adjustments.get(goalKey(goal));
-                    if (!adjustment) return goal;
-                    if (goal.SK?.split('#')[1] === 'WEEKLY') {
-                        return { ...goal, Amounts: { ...goal.Amounts, onTime: adjustment.amount } };
+                    const key = goalKey(goal);
+                    const adjustment = adjustments.get(key);
+                    const shouldActivate = pendingGoalActivations.has(key) && key.startsWith(`${userId}|`);
+                    if (!adjustment && !shouldActivate) return goal;
+                    let updated = goal;
+                    if (adjustment && goal.SK?.split('#')[1] === 'WEEKLY') {
+                        updated = { ...updated, Amounts: { ...updated.Amounts, onTime: adjustment.amount } };
+                    } else if (adjustment) {
+                        updated = { ...updated, Amount: adjustment.amount };
                     }
-                    return { ...goal, Amount: adjustment.amount };
+                    return shouldActivate ? { ...updated, Status: 'ACTIVE' } : updated;
                 });
                 const file = await currentDirectory.getFileHandle('incentives-goal.json');
                 const writable = await file.createWritable();
                 await writable.write(`${JSON.stringify(updatedGoals, null, 2)}\n`);
                 await writable.close();
-                updates.forEach(([key]) => goalAdjustments.delete(key));
+                updateKeys.forEach(key => {
+                    goalAdjustments.delete(key);
+                    pendingGoalActivations.delete(key);
+                });
                 currentData.goals = updatedGoals;
                 render(currentData, currentMonths);
                 $('#message').dataset.state = 'success';
-                $('#message').textContent = `${updates.length} ${updates.length === 1 ? 'meta actualizada' : 'metas actualizadas'} en incentives-goal.json.`;
+                $('#message').textContent = `${updateKeys.size} ${updateKeys.size === 1 ? 'meta actualizada' : 'metas actualizadas'} en incentives-goal.json.`;
             } catch (error) {
                 $('#message').dataset.state = 'error';
                 $('#message').textContent = `No se pudieron actualizar las metas: ${error.message}`;
@@ -1112,13 +1239,14 @@
             }
 
             const team = months.map(month => teamTotals(users, month, goals, logs, todayKey));
-            container.append(createTable('Equipo', null, months, team));
+            container.append(createTable('Incentivos del equipo', null, months, team));
             users.forEach(userId => {
                 const totals = months.map(month => totalsFor(userId, month, goals, logs, todayKey).values);
-                container.append(createTable(`Usuario ${userId.replace('USER#', '')}`, userId, months, totals));
+                container.append(createTable(`Incentivos ${userId.replace('USER#', '')}`, userId, months, totals));
                 const userGoals = goals.filter(goal => goal && goal.PK === userId && goal.SK?.startsWith('GOAL#'));
                 container.append(createGoalsTable(userId, userGoals));
             });
+            $('#period-title').textContent = `Período: ${months[0].label} – ${months[months.length - 1].label}`;
         }
 
         async function loadFolder(directory) {
@@ -1130,6 +1258,7 @@
             currentDirectory = directory;
             selectedGoals.clear();
             goalAdjustments.clear();
+            pendingGoalActivations.clear();
             render(records, months);
             message.dataset.state = 'success';
             message.textContent = `Datos cargados desde «${directory.name}». Período: ${months[0].label} – ${months[3].label}.`;
